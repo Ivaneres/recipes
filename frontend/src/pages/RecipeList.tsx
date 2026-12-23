@@ -103,7 +103,6 @@ export default function RecipeList() {
     <div className="h-wrap h-page">
       <section className="h-intro">
         <div className="h-intro-copy">
-          <span className="h-eyebrow">No sign-in. No detours.</span>
           <h1>
             What are you in the <em>mood</em> for?
           </h1>
