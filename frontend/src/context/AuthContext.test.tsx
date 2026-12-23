@@ -51,7 +51,7 @@ describe('AuthContext', () => {
     expect(() => render(<TestConsumer />)).toThrow('useAuth must be used within an AuthProvider')
   })
 
-  it('when no token and not guest, sets isLoading to false and user remains null', async () => {
+  it('when no token and not guest, defaults to guest browsing', async () => {
     render(
       <AuthProvider>
         <TestConsumer />
@@ -60,7 +60,9 @@ describe('AuthContext', () => {
     await waitFor(() => {
       expect(screen.getByTestId('loading')).toHaveTextContent('false')
     })
-    expect(screen.getByTestId('username')).toHaveTextContent('none')
+    expect(screen.getByTestId('username')).toHaveTextContent('Guest')
+    expect(screen.getByTestId('guest')).toHaveTextContent('true')
+    expect(localStorage.getItem('isGuest')).toBe('true')
   })
 
   it('when isGuest in localStorage, sets guest user and not loading', async () => {
@@ -103,9 +105,11 @@ describe('AuthContext', () => {
       expect(screen.getByTestId('username')).toHaveTextContent('Guest')
     })
     await userEvent.click(screen.getByRole('button', { name: 'Logout' }))
-    expect(screen.getByTestId('username')).toHaveTextContent('none')
-    expect(screen.getByTestId('guest')).toHaveTextContent('false')
-    expect(localStorage.getItem('isGuest')).toBeNull()
+    await waitFor(() => {
+      expect(screen.getByTestId('username')).toHaveTextContent('Guest')
+    })
+    expect(screen.getByTestId('guest')).toHaveTextContent('true')
+    expect(localStorage.getItem('isGuest')).toBe('true')
   })
 
   it('when token in localStorage, fetches user and sets isAdmin from role', async () => {
@@ -137,6 +141,8 @@ describe('AuthContext', () => {
       expect(screen.getByTestId('loading')).toHaveTextContent('false')
     })
     expect(localStorage.getItem('token')).toBeNull()
-    expect(screen.getByTestId('username')).toHaveTextContent('none')
+    await waitFor(() => {
+      expect(screen.getByTestId('username')).toHaveTextContent('Guest')
+    })
   })
 })

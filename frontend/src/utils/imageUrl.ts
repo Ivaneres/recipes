@@ -1,3 +1,5 @@
+import type { SyntheticEvent } from 'react';
+
 /**
  * Converts an image path to a full URL
  * Static files are served at /uploads, not /api/uploads
@@ -18,6 +20,19 @@ export function getImageUrl(imagePath: string | null | undefined): string | null
   const path = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
   
   return `${baseUrl}${path}`;
+}
+
+export const FALLBACK_COVER = '/images/fallback-cover.svg';
+
+/** Always returns a usable image URL: uploaded path, remote URL, or local fallback artwork. */
+export function resolveImageUrl(imagePath: string | null | undefined): string {
+  return getImageUrl(imagePath) || FALLBACK_COVER;
+}
+
+/** Use as an <img onError> handler so missing/broken uploads fall back gracefully. */
+export function handleImageError(event: SyntheticEvent<HTMLImageElement>): void {
+  const img = event.currentTarget;
+  if (!img.src.endsWith(FALLBACK_COVER)) img.src = FALLBACK_COVER;
 }
 
 /**

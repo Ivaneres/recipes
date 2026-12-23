@@ -16,6 +16,8 @@ class Recipe(Base):
     prep_time_minutes = Column(Integer)
     cook_time_minutes = Column(Integer)
     servings = Column(Integer)
+    difficulty = Column(String(20))
+    calories = Column(Integer)
     source_url = Column(String)
     is_private = Column(Boolean, default=False, nullable=False)
     created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
@@ -28,6 +30,7 @@ class Recipe(Base):
     comments = relationship("Comment", back_populates="recipe", cascade="all, delete-orphan")
     notes = relationship("Note", back_populates="recipe", cascade="all, delete-orphan")
     ratings = relationship("Rating", back_populates="recipe", cascade="all, delete-orphan")
+    favorites = relationship("Favorite", back_populates="recipe", cascade="all, delete-orphan")
     meal_plan_recipes = relationship("MealPlanRecipe", back_populates="recipe")
 
 

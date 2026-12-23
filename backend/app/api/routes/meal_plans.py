@@ -8,8 +8,14 @@ from app.models.meal_plan import MealPlan, MealPlanRecipe
 from app.models.recipe import Recipe
 from app.schemas.meal_plan import MealPlanCreate, MealPlanUpdate, MealPlanResponse, MealPlanSummary
 from app.schemas.recipe import Ingredient
+from app.services.recipe_service import serialize_recipes
 
 router = APIRouter(prefix="/meal-plans", tags=["meal-plans"])
+
+
+def _serialize_plan_recipes(db: Session, meal_plan, current_user: User) -> list:
+    recipes = [mpr.recipe for mpr in meal_plan.recipes if mpr.recipe is not None]
+    return serialize_recipes(db, recipes, current_user)
 
 
 @router.get("", response_model=List[MealPlanResponse])
@@ -25,40 +31,16 @@ def get_meal_plans(
         joinedload(MealPlan.recipes).joinedload(MealPlanRecipe.recipe)
     ).filter(MealPlan.user_id == current_user.id).all()
     
-    # Manually construct responses with recipes extracted from MealPlanRecipe
     result = []
     for meal_plan in meal_plans:
-        recipes = []
-        for meal_plan_recipe in meal_plan.recipes:
-            recipe = meal_plan_recipe.recipe
-            # Get tags for the recipe
-            tags = [tag.tag for tag in recipe.tags]
-            recipe_dict = {
-                "id": recipe.id,
-                "title": recipe.title,
-                "description": recipe.description,
-                "ingredients": recipe.ingredients,
-                "instructions": recipe.instructions,
-                "prep_time_minutes": recipe.prep_time_minutes,
-                "cook_time_minutes": recipe.cook_time_minutes,
-                "servings": recipe.servings,
-                "source_url": recipe.source_url,
-                "created_by": recipe.created_by,
-                "created_at": recipe.created_at,
-                "updated_at": recipe.updated_at,
-                "tags": tags
-            }
-            recipes.append(recipe_dict)
-        
         result.append({
             "id": meal_plan.id,
             "name": meal_plan.name,
             "user_id": meal_plan.user_id,
             "created_at": meal_plan.created_at,
             "updated_at": meal_plan.updated_at,
-            "recipes": recipes
+            "recipes": _serialize_plan_recipes(db, meal_plan, current_user)
         })
-    
     return result
 
 
@@ -83,36 +65,13 @@ def get_meal_plan(
             detail="Meal plan not found"
         )
     
-    # Manually construct response with recipes extracted from MealPlanRecipe
-    recipes = []
-    for meal_plan_recipe in meal_plan.recipes:
-        recipe = meal_plan_recipe.recipe
-        # Get tags for the recipe
-        tags = [tag.tag for tag in recipe.tags]
-        recipe_dict = {
-            "id": recipe.id,
-            "title": recipe.title,
-            "description": recipe.description,
-            "ingredients": recipe.ingredients,
-            "instructions": recipe.instructions,
-            "prep_time_minutes": recipe.prep_time_minutes,
-            "cook_time_minutes": recipe.cook_time_minutes,
-            "servings": recipe.servings,
-            "source_url": recipe.source_url,
-            "created_by": recipe.created_by,
-            "created_at": recipe.created_at,
-            "updated_at": recipe.updated_at,
-            "tags": tags
-        }
-        recipes.append(recipe_dict)
-    
     return {
         "id": meal_plan.id,
         "name": meal_plan.name,
         "user_id": meal_plan.user_id,
         "created_at": meal_plan.created_at,
         "updated_at": meal_plan.updated_at,
-        "recipes": recipes
+        "recipes": _serialize_plan_recipes(db, meal_plan, current_user)
     }
 
 

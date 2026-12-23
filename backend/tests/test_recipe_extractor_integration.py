@@ -35,6 +35,10 @@ from app.services.recipe_extractor import (
     _extract_from_structured_data_with_raw,
     _trim_instructions_raw_if_article,
     parse_ingredient_lines,
+    DEFAULT_HTTP_HEADERS,
+    _parse_duration,
+    _get_image_urls_from_soup,
+    _loads_json_ld_scripts,
 )
 
 
@@ -406,3 +410,131 @@ def test_structured_data_instructions_single_string() -> None:
     assert recipe is not None
     assert recipe.instructions
     assert "Bring water" in recipe.instructions and "Add pasta" in recipe.instructions
+
+
+def test_default_headers_do_not_force_brotli_for_httpx() -> None:
+    """httpx only decodes br with optional brotli installed; don't advertise br ourselves."""
+    encoding = DEFAULT_HTTP_HEADERS.get("Accept-Encoding")
+    assert encoding is None or "br" not in encoding.lower()
+
+
+def test_json_ld_lenient_parsing_and_recursive_nested_recipe() -> None:
+    """JSON-LD may be wrapped in comments, have trailing commas, or nest Recipe under mainEntity."""
+    import json
+    ld = {
+        "@context": "https://schema.org",
+        "mainEntity": {
+            "@type": ["Recipe"],
+            "name": "Nested Recipe",
+            "recipeIngredient": ["2 cups flour", "1 egg"],
+            "recipeInstructions": [
+                {
+                    "@type": "HowToSection",
+                    "name": "Method",
+                    "itemListElement": [
+                        {
+                            "@type": "ListItem",
+                            "position": 1,
+                            "item": {"@type": "HowToStep", "text": "Mix everything."},
+                        }
+                    ],
+                },
+                {"@type": "ListItem", "item": {"@type": "HowToStep", "text": "Bake until golden."}},
+            ],
+            "prepTime": "P0DT0H30M",
+            "totalTime": "PT1H",
+        },
+    }
+    # Add a trailing comma to exercise lenient JSON-LD parsing, and wrap in HTML comments.
+    raw = json.dumps(ld)
+    raw = raw[:-1] + ",}"
+    script = "<!--\n" + raw + "\n-->"
+    html = f'<html><head><script type="application/ld+json">{script}</script></head><body></body></html>'
+    soup = BeautifulSoup(html, "html.parser")
+    recipe, raw_lines = _extract_from_structured_data_with_raw(soup, "https://example.com/recipe")
+    assert recipe is not None
+    assert recipe.title == "Nested Recipe"
+    assert raw_lines == ["2 cups flour", "1 egg"]
+    assert recipe.instructions == "1. Mix everything.\n2. Bake until golden."
+    assert recipe.prep_time_minutes == 30
+    assert recipe.cook_time_minutes == 30  # derived from totalTime when only prepTime is present
+
+    assert _loads_json_ld_scripts('{"a": 1}\n{"b": 2}') == [{"a": 1}, {"b": 2}]
+
+
+def test_structured_data_single_string_numbered_instructions_not_double_numbered() -> None:
+    import json
+    ld = {
+        "@type": "Recipe",
+        "name": "Simple Steps",
+        "recipeIngredient": ["1 cup water"],
+        "recipeInstructions": "1. Boil water.\n2. Add tea.",
+    }
+    html = f'<html><head><script type="application/ld+json">{json.dumps(ld)}</script></head><body></body></html>'
+    soup = BeautifulSoup(html, "html.parser")
+    recipe, _ = _extract_from_structured_data_with_raw(soup, "https://example.com/recipe")
+    assert recipe is not None
+    assert recipe.instructions == "1. Boil water.\n2. Add tea."
+
+
+def test_parse_duration_variants() -> None:
+    assert _parse_duration("PT30M") == 30
+    assert _parse_duration("PT1H30M") == 90
+    assert _parse_duration("P0DT0H30M") == 30
+    assert _parse_duration("pt45m") == 45
+    assert _parse_duration("1 hour 30 minutes") == 90
+    assert _parse_duration("45 mins") == 45
+    assert _parse_duration("30") == 30
+    assert _parse_duration("1:30") == 90
+    assert _parse_duration("PT0M") is None
+    assert _parse_duration(None) is None
+
+
+def test_parse_ingredient_lines_normalization() -> None:
+    cases = [
+        ("about 2 cups flour", "flour", 2, "cups"),
+        ("approx. 1 tsp salt", "salt", 1, "tsp"),
+        ("~2 tbsp oil", "oil", 2, "tbsp"),
+        ("1–2 cloves garlic", "garlic", 1, "cloves"),
+        ("2 to 3 cloves garlic", "garlic", 2, "cloves"),
+        ("1,5 kg flour", "flour", 1.5, "kg"),
+        ("1 tbsp. sugar", "sugar", 1, "tbsp"),
+        ("2 fl oz milk", "milk", 2, "fl oz"),
+        ("1 inch ginger", "ginger", 1, "inch"),
+        ("1/2–1 tsp salt", "salt", 0.5, "tsp"),
+        ("2 eggs, beaten", "eggs, beaten", 2, None),
+    ]
+    for line, expected_name, expected_qty, expected_unit in cases:
+        parsed = parse_ingredient_lines([line])[0]
+        assert parsed.name == expected_name, f"{line!r}: expected name {expected_name!r}, got {parsed.name!r}"
+        assert parsed.quantity == expected_qty, f"{line!r}: expected qty {expected_qty}, got {parsed.quantity}"
+        assert parsed.unit == expected_unit, f"{line!r}: expected unit {expected_unit!r}, got {parsed.unit!r}"
+
+    canned = parse_ingredient_lines(["2 x 400g cans tomatoes"])[0]
+    assert canned.quantity == 2
+    assert canned.name == "400g cans tomatoes"
+
+
+def test_image_urls_prioritize_recipe_metadata_lazy_and_srcset() -> None:
+    html = """
+    <html><head>
+      <meta property="og:image" content="https://cdn.example.com/og.jpg">
+      <script type="application/ld+json">
+        {"@type":"Recipe","name":"X","image":{"@type":"ImageObject","url":"/ld.jpg"}}
+      </script>
+    </head><body>
+      <img src="https://cdn.example.com/logo.png" width="32" height="32">
+      <img class="recipe-hero" src="data:image/gif;base64,AAAA" data-src="https://cdn.example.com/hero.jpg">
+      <img srcset="https://cdn.example.com/small.jpg 320w, https://cdn.example.com/big.jpg 1200w"
+           src="https://cdn.example.com/small.jpg">
+      <picture><source srcset="/pic.webp 1x, /pic2x.webp 2x"></picture>
+    </body></html>
+    """
+    urls = _get_image_urls_from_soup(BeautifulSoup(html, "html.parser"), "https://example.com/recipe")
+    assert urls[0] == "https://example.com/ld.jpg"
+    assert urls[1] == "https://cdn.example.com/og.jpg"
+    assert "https://cdn.example.com/logo.png" not in urls
+    assert "https://cdn.example.com/hero.jpg" in urls
+    assert "https://cdn.example.com/big.jpg" in urls
+    assert "https://cdn.example.com/small.jpg" not in urls
+    assert "https://example.com/pic2x.webp" in urls

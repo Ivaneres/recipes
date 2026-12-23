@@ -1,184 +1,300 @@
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { getImageUrl } from '../utils/imageUrl';
-import { Card, CardContent } from '../components/ui/Card';
-import { Input } from '../components/ui/Input';
-import { Button } from '../components/ui/Button';
-
-interface Recipe {
-  id: number;
-  title: string;
-  cover_image: string | null;
-  description: string;
-  prep_time_minutes: number | null;
-  cook_time_minutes: number | null;
-  servings: number | null;
-  tags: string[];
-}
-
-// Helper function to strip HTML and get plain text
-function stripHtml(html: string): string {
-  if (!html) return '';
-  const tmp = document.createElement('div');
-  tmp.innerHTML = html;
-  return tmp.textContent || tmp.innerText || '';
-}
+import { useFavorites } from '../context/FavoritesContext';
+import { RecipeCard } from '../components/hearth/RecipeCard';
+import { Icon } from '../components/hearth/Icon';
+import type { Recipe } from '../types/recipe';
+import {
+  FILTERS,
+  type FilterId,
+  getCardProgress,
+  matchesFilter,
+  pickFeaturedRecipe,
+  stripHtml,
+  totalTimeMinutes,
+} from '../utils/recipeDisplay';
+import { clearCookProgress, loadCookProgress } from '../utils/cookStorage';
+import { handleImageError, resolveImageUrl } from '../utils/imageUrl';
 
 export default function RecipeList() {
   const { isGuest } = useAuth();
+  const { favorites } = useFavorites();
+  const navigate = useNavigate();
   const [recipes, setRecipes] = React.useState<Recipe[]>([]);
   const [search, setSearch] = React.useState('');
+  const [filter, setFilter] = React.useState<FilterId>('All');
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const searchRef = React.useRef<HTMLInputElement>(null);
 
-  React.useEffect(() => {
-    let canceled = false;
+  const fetchRecipes = React.useCallback(async () => {
     setLoading(true);
     setError(null);
+    try {
+      const response = await api.get<Recipe[]>('/recipes');
+      setRecipes(response.data);
+    } catch (e) {
+      console.error('Error fetching recipes:', e);
+      setError('Could not load recipes. Check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-    const t = window.setTimeout(async () => {
-      try {
-        const params = search.trim() ? { search: search.trim() } : {};
-        const response = await api.get('/recipes', { params });
-        if (!canceled) setRecipes(response.data);
-      } catch (e) {
-        console.error('Error fetching recipes:', e);
-        if (!canceled) setError('Could not load recipes.');
-      } finally {
-        if (!canceled) setLoading(false);
+  React.useEffect(() => {
+    void fetchRecipes();
+  }, [fetchRecipes]);
+
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? '')) {
+        e.preventDefault();
+        searchRef.current?.focus();
       }
-    }, 250);
-
-    return () => {
-      canceled = true;
-      window.clearTimeout(t);
     };
-  }, [search]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const query = search.trim().toLowerCase();
+  const visible = recipes.filter((recipe) => {
+    if (!matchesFilter(recipe, filter)) return false;
+    if (!query) return true;
+    const haystack = [
+      recipe.title,
+      stripHtml(recipe.description),
+      ...(recipe.tags ?? []),
+      ...(recipe.ingredients ?? []).map((i) => i.name),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(query);
+  });
+
+  const featured = pickFeaturedRecipe(recipes);
+  const featuredProgress = featured ? getCardProgress(featured) : null;
+  const featuredTime = featured ? totalTimeMinutes(featured) : null;
+
+  const resumeItem = recipes
+    .map((recipe) => {
+      const progress = getCardProgress(recipe);
+      const raw = loadCookProgress(recipe.id);
+      if (!progress || progress.complete || !raw) return null;
+      return { recipe, progress, updatedAt: raw.updatedAt ?? 0 };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+    .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+
+  const startFeatured = () => {
+    if (!featured) return;
+    if (featuredProgress?.complete) clearCookProgress(featured.id);
+    navigate(`/recipes/${featured.id}/cook`);
+  };
+
+  const countFor = (id: FilterId) => {
+    if (id === 'All') return recipes.length;
+    return recipes.filter((r) => matchesFilter(r, id)).length;
+  };
 
   return (
-    <div className="container-page pt-4 md:pt-8">
-      <div className="sticky top-14 z-30 -mx-4 border-b border-border bg-bg/85 px-4 py-4 backdrop-blur md:top-14 md:-mx-6 md:px-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Recipes</h1>
-            <p className="mt-1 text-sm text-muted">Search, open, and start cooking.</p>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="w-full sm:w-[360px]">
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search recipes…"
-                aria-label="Search recipes"
-              />
+    <div className="h-wrap h-page">
+      <section className="h-intro">
+        <div className="h-intro-copy">
+          <span className="h-eyebrow">No sign-in. No detours.</span>
+          <h1>
+            What are you in the <em>mood</em> for?
+          </h1>
+          <p>
+            Browse straight away, then jump into step-by-step cooking with one tap. Your progress is saved on this
+            device automatically.
+          </p>
+        </div>
+        <div className="h-searchbox">
+          <Icon name="search" />
+          <input
+            ref={searchRef}
+            id="recipe-search"
+            type="search"
+            placeholder="Search recipes or ingredients…"
+            aria-label="Search recipes"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <kbd>/</kbd>
+        </div>
+      </section>
+
+      {resumeItem && (
+        <section className="h-resume" aria-label="Continue cooking">
+          <img src={resolveImageUrl(resumeItem.recipe.cover_image)} alt="" onError={handleImageError} />
+          <div className="h-resume-copy">
+            <span className="h-eyebrow">Pick up where you left off</span>
+            <strong>{resumeItem.recipe.title}</strong>
+            <div className="h-resume-meta">
+              {resumeItem.progress.done} of {resumeItem.progress.total} steps done
+              {totalTimeMinutes(resumeItem.recipe) != null ? ` · ${totalTimeMinutes(resumeItem.recipe)} min total` : ''}
             </div>
-            {!isGuest && (
-              <Link to="/add" className="shrink-0">
-                <Button variant="primary">Add</Button>
-              </Link>
-            )}
+            <div className="h-resume-bar">
+              <i style={{ width: `${resumeItem.progress.pct}%` }} />
+            </div>
           </div>
-        </div>
-
-        <div className="mt-3 text-xs text-muted">{loading ? 'Loading…' : `${recipes.length} recipes`}</div>
-      </div>
-
-      {error && (
-        <div className="mt-6 rounded-lg border border-border bg-surface px-4 py-3 text-sm">
-          <div className="font-medium">Something went wrong</div>
-          <div className="text-muted">{error}</div>
-        </div>
+          <Link className="h-btn h-btn-sm" to={`/recipes/${resumeItem.recipe.id}/cook`}>
+            Resume {resumeItem.progress.current}/{resumeItem.progress.total}
+          </Link>
+        </section>
       )}
 
-      {loading ? (
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 9 }).map((_, i) => (
-            <div key={i} className="animate-pulse rounded-lg border border-border bg-surface">
-              <div className="h-40 w-full rounded-t-lg bg-surface2" />
-              <div className="p-4">
-                <div className="h-4 w-2/3 rounded bg-surface2" />
-                <div className="mt-3 h-3 w-full rounded bg-surface2" />
-                <div className="mt-2 h-3 w-5/6 rounded bg-surface2" />
-                <div className="mt-4 flex gap-2">
-                  <div className="h-9 w-24 rounded bg-surface2" />
-                  <div className="h-9 w-20 rounded bg-surface2" />
-                </div>
-              </div>
+      {!loading && !error && featured && (
+        <section className="h-feature" aria-labelledby="featured-title">
+          <Link className="h-feature-img" to={`/recipes/${featured.id}`} aria-label={`View ${featured.title}`}>
+            <img
+              src={resolveImageUrl(featured.cover_image)}
+              alt={featured.title}
+              onError={handleImageError}
+            />
+            <span className="h-feature-badge">
+              <Icon name="spark" />
+              Tonight&apos;s pick
+            </span>
+          </Link>
+          <div className="h-feature-body">
+            <span className="h-eyebrow">
+              {(featured.tags?.[0] ?? 'Recipe') + (featuredTime != null ? ` · ${featuredTime} minutes` : '')}
+            </span>
+            <h2 id="featured-title">{featured.title}</h2>
+            <p>{stripHtml(featured.description) || 'A recipe worth gathering around the table for.'}</p>
+            <div className="h-meta-row">
+              {featured.difficulty && (
+                <span>
+                  <Icon name="flame" />
+                  {featured.difficulty}
+                </span>
+              )}
+              {featured.servings != null && (
+                <span>
+                  <Icon name="users" />
+                  Serves {featured.servings}
+                </span>
+              )}
+              {featured.prep_time_minutes != null && featured.cook_time_minutes != null && (
+                <span>
+                  <Icon name="clock" />
+                  {featured.prep_time_minutes} min prep · {featured.cook_time_minutes} min cook
+                </span>
+              )}
             </div>
-          ))}
-        </div>
-      ) : recipes.length === 0 ? (
-        <div className="mt-10 rounded-lg border border-border bg-surface px-5 py-10 text-center">
-          <div className="text-base font-semibold">No recipes found</div>
-          <div className="mt-1 text-sm text-muted">
-            {search.trim() ? 'Try a different search term.' : 'Add your first recipe to get started.'}
-          </div>
-          {!isGuest && !search.trim() && (
-            <div className="mt-5">
-              <Link to="/add">
-                <Button variant="primary">Add a recipe</Button>
+            <div className="h-feature-actions">
+              <button type="button" className="h-btn h-btn-primary h-btn-lg" onClick={startFeatured}>
+                <Icon name="play" />
+                {featuredProgress ? 'Resume cooking' : 'Start cooking'}
+              </button>
+              <Link className="h-btn h-btn-ghost h-btn-lg" to={`/recipes/${featured.id}`}>
+                See the recipe
               </Link>
             </div>
+          </div>
+        </section>
+      )}
+
+      <section id="catalogue" aria-labelledby="all-recipes-title">
+        <div className="h-sec-head">
+          <div>
+            <h2 id="all-recipes-title">Find your next favourite</h2>
+            <p className="count">
+              {loading ? 'Loading recipes…' : `${visible.length} of ${recipes.length} recipes · every one open to guests`}
+              {favorites.length > 0 ? ` · ${favorites.length} saved` : ''}
+            </p>
+          </div>
+          {!isGuest && (
+            <Link to="/add" className="h-btn h-btn-ghost h-btn-sm">
+              <Icon name="plus" />
+              Add recipe
+            </Link>
           )}
         </div>
-      ) : (
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {recipes.map((recipe) => {
-            const descriptionText = stripHtml(recipe.description || '');
-            const previewText =
-              descriptionText.length > 140 ? `${descriptionText.substring(0, 140).trim()}…` : descriptionText;
 
-            return (
-              <Card key={recipe.id} className="overflow-hidden hover:bg-surface2/40 transition">
-                <Link to={`/recipes/${recipe.id}`} className="block">
-                  <div className="relative h-44 w-full bg-surface2">
-                    {recipe.cover_image ? (
-                      <img
-                        src={getImageUrl(recipe.cover_image) || ''}
-                        alt={recipe.title}
-                        className="h-full w-full object-cover"
-                        loading="lazy"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).style.display = 'none';
-                        }}
-                      />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center text-sm text-muted">No image</div>
-                    )}
-                  </div>
-                </Link>
-
-                <CardContent className="p-4">
-                  <div className="min-h-[3rem]">
-                    <Link to={`/recipes/${recipe.id}`} className="block">
-                      <h3 className="line-clamp-2 text-base font-semibold leading-snug">{recipe.title}</h3>
-                    </Link>
-                    {previewText && <p className="mt-1 line-clamp-2 text-sm text-muted">{previewText}</p>}
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted">
-                    {recipe.prep_time_minutes != null && (
-                      <span className="rounded-md border border-border bg-surface px-2 py-1">⏱️ {recipe.prep_time_minutes}m</span>
-                    )}
-                    {recipe.cook_time_minutes != null && (
-                      <span className="rounded-md border border-border bg-surface px-2 py-1">🔥 {recipe.cook_time_minutes}m</span>
-                    )}
-                    {recipe.servings != null && (
-                      <span className="rounded-md border border-border bg-surface px-2 py-1">👥 {recipe.servings}</span>
-                    )}
-                  </div>
-
-                  {/* Intentionally no "Open"/"Cook" buttons here.
-                      Users can click the recipe card/title to enter Recipe Detail,
-                      then start cook mode from there. */}
-                </CardContent>
-              </Card>
-            );
-          })}
+        <div className="h-chips" role="group" aria-label="Filter recipes">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className={`h-chip ${filter === f.id ? 'active' : ''}`}
+              onClick={() => setFilter(f.id)}
+              aria-pressed={filter === f.id}
+            >
+              {f.label}
+              {!loading && <span className="n">{countFor(f.id)}</span>}
+            </button>
+          ))}
         </div>
-      )}
+
+        {error && (
+          <div className="h-empty" style={{ marginTop: 18 }}>
+            <strong>Something went wrong</strong>
+            <p>{error}</p>
+            <button type="button" className="h-btn h-btn-primary" style={{ marginTop: 18 }} onClick={() => void fetchRecipes()}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="h-grid" aria-label="Loading recipes">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-skeleton">
+                <div style={{ aspectRatio: '4 / 3', background: 'var(--paper-2)' }} />
+                <div style={{ padding: 20 }}>
+                  <div style={{ height: 18, width: '70%', borderRadius: 6, background: 'var(--paper-2)' }} />
+                  <div style={{ height: 12, width: '100%', borderRadius: 6, background: 'var(--paper-2)', marginTop: 12 }} />
+                  <div style={{ height: 12, width: '85%', borderRadius: 6, background: 'var(--paper-2)', marginTop: 8 }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : !error && visible.length === 0 ? (
+          <div className="h-empty" style={{ marginTop: 18 }}>
+            <strong>{recipes.length === 0 ? 'No recipes yet' : 'Nothing on the menu for that search'}</strong>
+            <p>
+              {recipes.length === 0
+                ? isGuest
+                  ? 'The catalogue is empty right now. Check back soon.'
+                  : 'Add your first recipe to get the kitchen going.'
+                : 'Try another ingredient, or clear the search and filters to see everything.'}
+            </p>
+            <div style={{ marginTop: 18, display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+              {recipes.length > 0 && (
+                <button
+                  type="button"
+                  className="h-btn h-btn-primary"
+                  onClick={() => {
+                    setSearch('');
+                    setFilter('All');
+                  }}
+                >
+                  Clear search &amp; filters
+                </button>
+              )}
+              {!isGuest && recipes.length === 0 && (
+                <Link to="/add" className="h-btn h-btn-primary">
+                  <Icon name="plus" />
+                  Add a recipe
+                </Link>
+              )}
+            </div>
+          </div>
+        ) : (
+          !error && (
+            <div className="h-grid" id="recipe-grid">
+              {visible.map((recipe) => (
+                <RecipeCard key={recipe.id} recipe={recipe} />
+              ))}
+            </div>
+          )
+        )}
+      </section>
     </div>
   );
 }

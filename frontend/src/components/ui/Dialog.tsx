@@ -1,7 +1,6 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from '../../lib/cn';
-import { Button } from './Button';
+import { Icon } from '../hearth/Icon';
 
 export type DialogProps = {
   open: boolean;
@@ -36,36 +35,32 @@ export function Dialog({
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="absolute inset-0 flex items-end sm:items-center justify-center p-4">
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={title ?? 'Dialog'}
-          className={cn('w-full max-w-md rounded-lg bg-surface shadow-popover border border-border')}
-        >
-          {(title || description) && (
-            <div className="px-5 pt-5">
-              {title && <div className="text-base font-semibold">{title}</div>}
-              {description && <div className="mt-1 text-sm text-muted">{description}</div>}
-            </div>
-          )}
-          {children && <div className="px-5 py-4">{children}</div>}
-          <div className="flex items-center justify-end gap-2 px-5 pb-5">
-            <Button variant="ghost" onClick={onClose}>
-              {cancelText}
-            </Button>
-            {onConfirm && (
-              <Button variant="primary" onClick={onConfirm}>
-                {confirmText}
-              </Button>
+    <div className="h-modal-back" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title ?? 'Dialog'} className="h-modal">
+        <button type="button" className="h-modal-close" onClick={onClose} aria-label="Close">
+          <Icon name="x" />
+        </button>
+        {(title || description) && (
+          <div style={{ paddingRight: 36 }}>
+            {title && (
+              <h2 style={{ marginTop: 0 }}>{title}</h2>
             )}
+            {description && <p style={{ marginTop: 6 }}>{description}</p>}
           </div>
+        )}
+        {children && <div style={{ marginTop: 14 }}>{children}</div>}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 22, flexWrap: 'wrap' }}>
+          <button type="button" className="h-btn h-btn-ghost" onClick={onClose}>
+            {cancelText}
+          </button>
+          {onConfirm && (
+            <button type="button" className="h-btn h-btn-primary" onClick={onConfirm}>
+              {confirmText}
+            </button>
+          )}
         </div>
       </div>
     </div>,
     document.body
   );
 }
-

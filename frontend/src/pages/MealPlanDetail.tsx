@@ -1,22 +1,12 @@
-import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import api from '../services/api';
-
-interface Recipe {
-  id: number;
-  title: string;
-  description: string;
-  ingredients: Array<{ name: string; quantity?: number; unit?: string }>;
-  prep_time_minutes: number | null;
-  cook_time_minutes: number | null;
-  servings: number | null;
-}
-
-interface MealPlan {
-  id: number;
-  name: string;
-  recipes?: Recipe[];
-}
+import { Icon } from '../components/hearth/Icon';
+import { Dialog } from '../components/ui/Dialog';
+import { useToast } from '../components/ui/Toast';
+import { handleImageError, resolveImageUrl } from '../utils/imageUrl';
+import { formatAmount, totalTimeMinutes } from '../utils/recipeDisplay';
+import type { Recipe } from '../types/recipe';
 
 interface MealPlanSummary {
   total_prep_time: number | null;
@@ -26,35 +16,45 @@ interface MealPlanSummary {
   combined_ingredients: Array<{ name: string; quantity?: number; unit?: string }>;
 }
 
+interface MealPlan {
+  id: number;
+  name: string;
+  recipes?: Recipe[];
+}
+
 export default function MealPlanDetail() {
   const { id } = useParams<{ id: string }>();
+  const { push } = useToast();
   const [mealPlan, setMealPlan] = useState<MealPlan | null>(null);
   const [summary, setSummary] = useState<MealPlanSummary | null>(null);
   const [allRecipes, setAllRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
   const [addingRecipe, setAddingRecipe] = useState(false);
   const [selectedRecipeId, setSelectedRecipeId] = useState<number | ''>('');
+  const [removeId, setRemoveId] = useState<number | null>(null);
 
-  useEffect(() => {
-    fetchData();
-  }, [id]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const [planRes, summaryRes, recipesRes] = await Promise.all([
-        api.get(`/meal-plans/${id}`),
-        api.get(`/meal-plans/${id}/summary`),
-        api.get('/recipes'),
+        api.get<MealPlan>(`/meal-plans/${id}`),
+        api.get<MealPlanSummary>(`/meal-plans/${id}/summary`),
+        api.get<Recipe[]>('/recipes'),
       ]);
       setMealPlan(planRes.data);
       setSummary(summaryRes.data);
       setAllRecipes(recipesRes.data);
     } catch (error) {
       console.error('Error fetching meal plan:', error);
+      setNotFound(true);
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  useEffect(() => {
+    void fetchData();
+  }, [fetchData]);
 
   const handleAddRecipe = async () => {
     if (!selectedRecipeId) return;
@@ -62,200 +62,207 @@ export default function MealPlanDetail() {
     try {
       await api.post(`/meal-plans/${id}/recipes/${selectedRecipeId}`);
       setSelectedRecipeId('');
-      fetchData();
+      push({ kind: 'success', title: 'Added to plan', message: 'The shopping list and timings were updated.' });
+      await fetchData();
     } catch (error: unknown) {
       console.error('Error adding recipe:', error);
-      const anyErr = error as { response?: { data?: { detail?: unknown } } };
-      const detail = anyErr.response?.data?.detail;
-      alert(typeof detail === 'string' ? detail : 'Failed to add recipe');
+      const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      push({ kind: 'error', title: 'Could not add recipe', message: typeof detail === 'string' ? detail : 'Failed to add recipe.' });
     } finally {
       setAddingRecipe(false);
     }
   };
 
   const handleRemoveRecipe = async (recipeId: number) => {
-    if (!confirm('Remove this recipe from the meal plan?')) return;
     try {
       await api.delete(`/meal-plans/${id}/recipes/${recipeId}`);
-      fetchData();
+      setRemoveId(null);
+      await fetchData();
     } catch (error) {
       console.error('Error removing recipe:', error);
-      alert('Failed to remove recipe');
+      push({ kind: 'error', title: 'Could not remove recipe', message: 'Please try again.' });
     }
   };
 
   if (loading) {
-    return <div style={{ padding: '20px', color: '#213547' }}>Loading...</div>;
+    return (
+      <div className="h-wrap h-page">
+        <div className="h-skeleton" style={{ height: 180 }} />
+      </div>
+    );
   }
 
-  if (!mealPlan) {
-    return <div style={{ padding: '20px', color: '#213547' }}>Meal plan not found</div>;
+  if (notFound || !mealPlan) {
+    return (
+      <div className="h-wrap h-page">
+        <div className="h-empty">
+          <strong>Meal plan not found</strong>
+          <p>It may have been deleted, or the link is a little off.</p>
+          <Link to="/meal-plans" className="h-btn h-btn-primary" style={{ marginTop: 18 }}>
+            Back to meal plans
+          </Link>
+        </div>
+      </div>
+    );
   }
 
-  const currentRecipeIds = mealPlan.recipes?.map(r => r.id) || [];
-  const availableRecipes = allRecipes.filter(r => !currentRecipeIds.includes(r.id));
+  const currentRecipeIds = mealPlan.recipes?.map((r) => r.id) || [];
+  const availableRecipes = allRecipes.filter((r) => !currentRecipeIds.includes(r.id));
+  const recipes = mealPlan.recipes ?? [];
 
   return (
-    <div style={{ padding: '20px', maxWidth: '1000px', margin: '0 auto', color: '#213547' }}>
-      <div style={{ marginBottom: '20px' }}>
-        <Link to="/meal-plans" style={{ color: '#007bff', textDecoration: 'none' }}>
-          ← Back to Meal Plans
-        </Link>
+    <div className="h-wrap h-page">
+      <Link to="/meal-plans" className="h-back" style={{ marginBottom: 8 }}>
+        <Icon name="chevL" />
+        All meal plans
+      </Link>
+
+      <div className="h-page-head" style={{ marginTop: 10 }}>
+        <div>
+          <span className="h-eyebrow">Meal plan</span>
+          <h1>{mealPlan.name}</h1>
+          <p>Everything you need for this plan, from the shopping list to the last step.</p>
+        </div>
       </div>
 
-      <h1 style={{ color: '#213547' }}>{mealPlan.name}</h1>
+      <Dialog
+        open={removeId != null}
+        title="Remove this recipe from the plan?"
+        description="The recipe itself stays in your catalogue."
+        confirmText="Remove"
+        cancelText="Keep it"
+        onClose={() => setRemoveId(null)}
+        onConfirm={() => {
+          if (removeId != null) void handleRemoveRecipe(removeId);
+        }}
+      />
 
-      {/* Summary Section */}
-      {summary && (
-        <div style={{ marginBottom: '30px', padding: '20px', backgroundColor: '#e7f3ff', borderRadius: '8px', border: '1px solid #b3d9ff' }}>
-          <h2 style={{ color: '#213547', marginTop: 0 }}>Summary</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px' }}>
-            <div>
-              <div style={{ fontSize: '14px', color: '#666' }}>Total Recipes</div>
-              <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#213547' }}>{summary.recipe_count}</div>
+      <div className="h-detail-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 360px' }}>
+        <div style={{ display: 'grid', gap: 20 }}>
+          <section className="h-panel">
+            <div className="h-panel-head">
+              <h2>Add a recipe</h2>
+              <span className="h-tag">{recipes.length} in this plan</span>
             </div>
-            {summary.total_prep_time && (
-              <div>
-                <div style={{ fontSize: '14px', color: '#666' }}>Total Prep Time</div>
-                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#213547' }}>{summary.total_prep_time} min</div>
-              </div>
-            )}
-            {summary.total_cook_time && (
-              <div>
-                <div style={{ fontSize: '14px', color: '#666' }}>Total Cook Time</div>
-                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#213547' }}>{summary.total_cook_time} min</div>
-              </div>
-            )}
-            {summary.total_servings && (
-              <div>
-                <div style={{ fontSize: '14px', color: '#666' }}>Total Servings</div>
-                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#213547' }}>{summary.total_servings}</div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Combined Ingredients */}
-      {summary && summary.combined_ingredients.length > 0 && (
-        <div style={{ marginBottom: '30px' }}>
-          <h2 style={{ color: '#213547' }}>Combined Shopping List</h2>
-          <div style={{ padding: '15px', backgroundColor: '#f8f9fa', borderRadius: '4px', border: '1px solid #e9ecef' }}>
-            <ul style={{ margin: 0, paddingLeft: '20px' }}>
-              {summary.combined_ingredients.map((ing, idx) => (
-                <li key={idx} style={{ marginBottom: '5px', color: '#213547' }}>
-                  {ing.quantity && `${ing.quantity} `}
-                  {ing.unit && `${ing.unit} `}
-                  {ing.name}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-
-      {/* Add Recipe Section */}
-      <div style={{ marginBottom: '30px', padding: '15px', backgroundColor: '#f8f9fa', borderRadius: '4px' }}>
-        <h3 style={{ color: '#213547', marginTop: 0 }}>Add Recipe to Meal Plan</h3>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <select
-            value={selectedRecipeId}
-            onChange={(e) => setSelectedRecipeId(e.target.value ? Number(e.target.value) : '')}
-            style={{
-              flex: 1,
-              minWidth: '200px',
-              padding: '8px',
-              border: '1px solid #ccc',
-              borderRadius: '4px',
-            }}
-          >
-            <option value="">Select a recipe...</option>
-            {availableRecipes.map((recipe) => (
-              <option key={recipe.id} value={recipe.id}>
-                {recipe.title}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={handleAddRecipe}
-            disabled={addingRecipe || !selectedRecipeId}
-            style={{
-              padding: '8px 16px',
-              backgroundColor: addingRecipe || !selectedRecipeId ? '#6c757d' : '#28a745',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: addingRecipe || !selectedRecipeId ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {addingRecipe ? 'Adding...' : 'Add Recipe'}
-          </button>
-        </div>
-        {availableRecipes.length === 0 && (
-          <p style={{ color: '#666', fontSize: '14px', marginTop: '10px' }}>
-            All available recipes are already in this meal plan.
-          </p>
-        )}
-      </div>
-
-      {/* Recipes List */}
-      <div>
-        <h2 style={{ color: '#213547' }}>Recipes in Meal Plan</h2>
-        {mealPlan.recipes && mealPlan.recipes.length > 0 ? (
-          <div style={{ display: 'grid', gap: '15px' }}>
-            {mealPlan.recipes.map((recipe) => (
-              <div
-                key={recipe.id}
-                style={{
-                  padding: '15px',
-                  border: '1px solid #ccc',
-                  borderRadius: '4px',
-                  backgroundColor: '#ffffff',
-                }}
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <select
+                className="h-select"
+                style={{ flex: '1 1 240px' }}
+                value={selectedRecipeId}
+                onChange={(e) => setSelectedRecipeId(e.target.value ? Number(e.target.value) : '')}
+                aria-label="Choose a recipe to add"
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '10px' }}>
-                  <Link
-                    to={`/recipes/${recipe.id}`}
-                    style={{
-                      fontSize: '18px',
-                      fontWeight: 'bold',
-                      color: '#007bff',
-                      textDecoration: 'none',
-                    }}
-                  >
+                <option value="">Select a recipe…</option>
+                {availableRecipes.map((recipe) => (
+                  <option key={recipe.id} value={recipe.id}>
                     {recipe.title}
-                  </Link>
-                  <button
-                    onClick={() => handleRemoveRecipe(recipe.id)}
-                    style={{
-                      padding: '4px 8px',
-                      backgroundColor: '#dc3545',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      fontSize: '12px',
-                    }}
-                  >
-                    Remove
-                  </button>
-                </div>
-                <div style={{ fontSize: '14px', color: '#666', marginBottom: '8px' }}>
-                  {recipe.prep_time_minutes && `Prep: ${recipe.prep_time_minutes} min `}
-                  {recipe.cook_time_minutes && `Cook: ${recipe.cook_time_minutes} min `}
-                  {recipe.servings && `Servings: ${recipe.servings}`}
-                </div>
-                {recipe.ingredients && recipe.ingredients.length > 0 && (
-                  <div style={{ fontSize: '13px', color: '#666' }}>
-                    <strong>Ingredients:</strong> {recipe.ingredients.map(ing => ing.name).join(', ')}
-                  </div>
-                )}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="h-btn h-btn-primary"
+                onClick={() => void handleAddRecipe()}
+                disabled={addingRecipe || !selectedRecipeId}
+              >
+                <Icon name="plus" />
+                {addingRecipe ? 'Adding…' : 'Add to plan'}
+              </button>
+            </div>
+            {availableRecipes.length === 0 && (
+              <p className="h-muted" style={{ fontSize: 13.5, marginTop: 10 }}>
+                Every available recipe is already in this plan.
+              </p>
+            )}
+          </section>
+
+          <section className="h-panel">
+            <div className="h-panel-head">
+              <h2>Recipes in this plan</h2>
+            </div>
+            {recipes.length === 0 ? (
+              <p className="h-muted" style={{ fontSize: 14 }}>No recipes in this meal plan yet. Add one above to get started.</p>
+            ) : (
+              <div>
+                {recipes.map((recipe) => {
+                  const time = totalTimeMinutes(recipe);
+                  return (
+                    <div key={recipe.id} className="h-recipe-row">
+                      <Link to={`/recipes/${recipe.id}`} style={{ flex: 'none' }}>
+                        <img src={resolveImageUrl(recipe.cover_image)} alt="" onError={handleImageError} />
+                      </Link>
+                      <div className="grow">
+                        <strong>
+                          <Link to={`/recipes/${recipe.id}`}>{recipe.title}</Link>
+                        </strong>
+                        <small>
+                          {[time != null ? `${time} min` : null, recipe.servings != null ? `Serves ${recipe.servings}` : null, recipe.difficulty]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </small>
+                      </div>
+                      <Link to={`/recipes/${recipe.id}/cook`} className="h-btn h-btn-primary h-btn-sm">
+                        <Icon name="play" />
+                        Cook
+                      </Link>
+                      <button type="button" className="h-btn h-btn-ghost h-btn-sm h-btn-icon" onClick={() => setRemoveId(recipe.id)} aria-label={`Remove ${recipe.title} from plan`}>
+                        <Icon name="x" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            )}
+          </section>
+        </div>
+
+        <aside className="h-panel h-panel-sticky" aria-label="Plan summary and shopping list">
+          <div className="h-panel-head">
+            <h2>At a glance</h2>
           </div>
-        ) : (
-          <p style={{ color: '#666', fontStyle: 'italic' }}>No recipes in this meal plan yet. Add some recipes above!</p>
-        )}
+          {summary && (
+            <>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+                <div style={{ background: 'var(--paper-2)', borderRadius: 16, padding: '12px 14px' }}>
+                  <b style={{ fontFamily: 'var(--font-display)', fontSize: 24, display: 'block' }}>{summary.recipe_count}</b>
+                  <span style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>Recipes</span>
+                </div>
+                <div style={{ background: 'var(--paper-2)', borderRadius: 16, padding: '12px 14px' }}>
+                  <b style={{ fontFamily: 'var(--font-display)', fontSize: 24, display: 'block' }}>{summary.total_cook_time ?? '—'}</b>
+                  <span style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>Cook min</span>
+                </div>
+                <div style={{ background: 'var(--paper-2)', borderRadius: 16, padding: '12px 14px' }}>
+                  <b style={{ fontFamily: 'var(--font-display)', fontSize: 24, display: 'block' }}>{summary.total_prep_time ?? '—'}</b>
+                  <span style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>Prep min</span>
+                </div>
+                <div style={{ background: 'var(--paper-2)', borderRadius: 16, padding: '12px 14px' }}>
+                  <b style={{ fontFamily: 'var(--font-display)', fontSize: 24, display: 'block' }}>{summary.total_servings ?? '—'}</b>
+                  <span style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>Servings</span>
+                </div>
+              </div>
+
+              <hr className="h-divider" />
+
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 21, fontWeight: 600, margin: '0 0 8px' }}>Shopping list</h3>
+              {summary.combined_ingredients.length > 0 ? (
+                <ul className="h-ing-list">
+                  {summary.combined_ingredients.map((ing, idx) => (
+                    <li key={`${ing.name}-${idx}`}>
+                      <i />
+                      <span>
+                        {ing.quantity != null && <b>{formatAmount(ing.quantity)} </b>}
+                        {ing.unit && <b>{ing.unit} </b>}
+                        {ing.name}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="h-muted" style={{ fontSize: 13.5 }}>Add recipes with ingredients and they will be combined here.</p>
+              )}
+            </>
+          )}
+        </aside>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
@@ -18,6 +18,8 @@ class RecipeBase(BaseModel):
     prep_time_minutes: Optional[int] = None
     cook_time_minutes: Optional[int] = None
     servings: Optional[int] = None
+    difficulty: Optional[str] = Field(default=None, max_length=20)
+    calories: Optional[int] = Field(default=None, ge=0)
     source_url: Optional[HttpUrl] = None
     tags: Optional[List[str]] = None
     is_private: Optional[bool] = False
@@ -55,6 +57,8 @@ class RecipeUpdate(BaseModel):
     prep_time_minutes: Optional[int] = None
     cook_time_minutes: Optional[int] = None
     servings: Optional[int] = None
+    difficulty: Optional[str] = Field(default=None, max_length=20)
+    calories: Optional[int] = Field(default=None, ge=0)
     source_url: Optional[HttpUrl] = None
     tags: Optional[List[str]] = None
     is_private: Optional[bool] = None
@@ -65,6 +69,9 @@ class RecipeResponse(RecipeBase):
     created_by: int
     created_at: datetime
     updated_at: datetime
+    rating_average: Optional[float] = None
+    rating_count: int = 0
+    is_favorited: bool = False
 
     class Config:
         from_attributes = True

@@ -5,22 +5,57 @@ from bs4 import BeautifulSoup
 import json
 import re
 from urllib.parse import urljoin
-from recipe_scrapers import scrape_me
+from recipe_scrapers import scrape_html
 from app.schemas.recipe import RecipeCreate, Ingredient
 
+try:
+    from curl_cffi.requests import AsyncSession as CurlCffiAsyncSession
+except ImportError:  # pragma: no cover - optional fallback to httpx
+    CurlCffiAsyncSession = None
+
 # Browser-like headers so recipe sites (e.g. Michelin Guide, Serious Eats) don't return 403 Forbidden.
-# Include Sec-Fetch-* and Accept-Encoding so the request resembles a normal browser navigation.
+# Do not set Accept-Encoding here: curl_cffi negotiates and decodes br/zstd itself, and httpx only
+# supports gzip/deflate unless optional brotli/zstandard packages are installed.
 DEFAULT_HTTP_HEADERS = {
     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
-    "Accept-Encoding": "gzip, deflate, br",
     "Sec-Fetch-Dest": "document",
     "Sec-Fetch-Mode": "navigate",
     "Sec-Fetch-Site": "none",
     "Sec-Fetch-User": "?1",
     "Upgrade-Insecure-Requests": "1",
 }
+
+
+async def _fetch_html(url: str) -> Optional[str]:
+    """Fetch a recipe page as decoded HTML.
+
+    Recipe sites commonly sit behind Cloudflare bot protection that rejects plain
+    HTTP clients even when browser-like headers are sent (TLS fingerprint mismatch).
+    Prefer curl_cffi with Chrome impersonation (same approach as diet-tracker's
+    providers/fetch.py), falling back to httpx when curl_cffi is unavailable.
+    """
+    headers = {k: v for k, v in DEFAULT_HTTP_HEADERS.items() if k.lower() != "accept-encoding"}
+
+    if CurlCffiAsyncSession is not None:
+        try:
+            async with CurlCffiAsyncSession(impersonate="chrome") as client:
+                response = await client.get(url, headers=headers, timeout=20, allow_redirects=True)
+                response.raise_for_status()
+                return response.text
+        except Exception as e:
+            print(f"curl_cffi fetch failed for {url}: {e}")
+            return None
+
+    try:
+        async with httpx.AsyncClient(headers=headers) as client:
+            response = await client.get(url, timeout=15.0, follow_redirects=True)
+            response.raise_for_status()
+            return response.text
+    except Exception as e:
+        print(f"Error fetching URL: {e}")
+        return None
 
 
 # Phrases that indicate article prose rather than recipe steps (used to auto-trim instructions_raw for new sites)
@@ -74,42 +109,28 @@ def _is_likely_form_or_ui_junk(text: str) -> bool:
     return False
 
 
-async def extract_recipe_from_url(url: str) -> Optional[RecipeCreate]:
-    """Extract recipe data from a URL with multiple fallback strategies"""
-    async with httpx.AsyncClient(headers=DEFAULT_HTTP_HEADERS) as client:
-        try:
-            response = await client.get(url, timeout=15.0, follow_redirects=True)
-            response.raise_for_status()
-            html_content = response.text
-            soup = BeautifulSoup(html_content, 'html.parser')
-        except Exception as e:
-            print(f"Error fetching URL: {e}")
-            return None
-    
-    # Strategy 1: Try recipe-scrapers (works for known sites)
+def _extract_with_recipe_scrapers(html_content: str, url: str) -> Tuple[Optional[RecipeCreate], List[str]]:
+    """Run recipe-scrapers against the HTML we already fetched (no second network request)."""
     try:
-        scraper = scrape_me(url)
+        scraper = scrape_html(html_content, url)
         if scraper:
             title = scraper.title() if hasattr(scraper, 'title') else None
             description = scraper.description() if hasattr(scraper, 'description') else None
             if description and _is_likely_form_or_ui_junk(description):
                 description = None
             instructions = scraper.instructions() if hasattr(scraper, 'instructions') else None
-            
-            ingredients_list = []
+            raw_ingredients: List[str] = []
+            ingredients_list: List[Ingredient] = []
             if hasattr(scraper, 'ingredients'):
-                raw_ingredients = scraper.ingredients()
+                raw_ingredients = [str(ing) for ing in scraper.ingredients()]
                 for ing in raw_ingredients:
-                    ingredients_list.append(Ingredient(name=str(ing)))
-            
-            prep_time = None
-            cook_time = None
+                    ingredients_list.append(Ingredient(name=ing))
+            prep_time = cook_time = None
             if hasattr(scraper, 'total_time'):
                 total_time = scraper.total_time()
                 if total_time:
                     prep_time = total_time // 2
                     cook_time = total_time // 2
-            
             servings = None
             if hasattr(scraper, 'yields'):
                 yields = scraper.yields()
@@ -117,9 +138,8 @@ async def extract_recipe_from_url(url: str) -> Optional[RecipeCreate]:
                     numbers = re.findall(r'\d+', str(yields))
                     if numbers:
                         servings = int(numbers[0])
-            
             if title and (ingredients_list or instructions):
-                return RecipeCreate(
+                recipe = RecipeCreate(
                     title=title,
                     description=description,
                     ingredients=ingredients_list if ingredients_list else None,
@@ -127,27 +147,43 @@ async def extract_recipe_from_url(url: str) -> Optional[RecipeCreate]:
                     prep_time_minutes=prep_time,
                     cook_time_minutes=cook_time,
                     servings=servings,
-                    source_url=url
+                    source_url=url,
                 )
+                return recipe, raw_ingredients
     except Exception as e:
         print(f"recipe-scrapers failed: {e}")
-    
-    # Strategy 2: Try structured data (JSON-LD, microdata, etc.)
-    recipe_data = _extract_from_structured_data(soup, url)
-    if recipe_data:
-        return recipe_data
-    
-    # Strategy 3: Generic HTML parsing
-    recipe_data = _extract_from_html(soup, url)
-    if recipe_data:
-        return recipe_data
-    
-    # Strategy 4: Last resort - extract all main text content
-    recipe_data = _extract_all_text_fallback(soup, url)
-    if recipe_data:
-        return recipe_data
-    
-    return None
+    return None, []
+
+
+def _extract_from_page(soup: BeautifulSoup, html_content: str, url: str) -> Tuple[Optional[RecipeCreate], List[str], Optional[str]]:
+    """Shared extraction pipeline used by both preview and direct import."""
+    recipe, raw_lines = _extract_from_structured_data_with_raw(soup, url)
+    if recipe:
+        return recipe, raw_lines, None
+
+    recipe, raw_lines, instructions_raw_override = _extract_from_html_impl(soup, url)
+    if recipe:
+        return recipe, raw_lines, instructions_raw_override
+
+    recipe, raw_lines = _extract_with_recipe_scrapers(html_content, url)
+    if recipe:
+        return recipe, raw_lines, None
+
+    fallback_recipe = _extract_all_text_fallback(soup, url)
+    if fallback_recipe:
+        return fallback_recipe, [], fallback_recipe.instructions
+
+    return None, [], None
+
+
+async def extract_recipe_from_url(url: str) -> Optional[RecipeCreate]:
+    """Extract recipe data from a URL with multiple fallback strategies"""
+    html_content = await _fetch_html(url)
+    if not html_content:
+        return None
+    soup = BeautifulSoup(html_content, 'html.parser')
+    recipe, _, _ = _extract_from_page(soup, html_content, url)
+    return recipe
 
 
 def _extract_from_structured_data(soup: BeautifulSoup, url: str) -> Optional[RecipeCreate]:
@@ -155,20 +191,78 @@ def _extract_from_structured_data(soup: BeautifulSoup, url: str) -> Optional[Rec
     return recipe
 
 
+def _is_recipe_type(value: Any) -> bool:
+    """True for schema.org Recipe types (string, list, or full/short URI)."""
+    if isinstance(value, list):
+        return any(_is_recipe_type(item) for item in value)
+    if isinstance(value, str):
+        token = value.strip().lower().rsplit('/', 1)[-1].rsplit(':', 1)[-1]
+        return token == 'recipe'
+    return False
+
+
+def _loads_json_ld_scripts(raw_text: Optional[str]) -> List[Any]:
+    """Parse a JSON-LD script leniently (HTML comment wrappers, trailing commas, concatenated values)."""
+    if not raw_text:
+        return []
+    text = raw_text.strip().lstrip('\ufeff')
+    text = re.sub(r'^\s*<!--', '', text)
+    text = re.sub(r'-->\s*$', '', text).strip()
+    if not text:
+        return []
+    candidates = [text]
+    # Trailing commas before closing braces/brackets (common hand-edited JSON-LD)
+    if re.search(r',\s*[}\]]', text):
+        candidates.append(re.sub(r',\s*([}\]])', r'\1', text))
+    for candidate in candidates:
+        try:
+            return [json.loads(candidate)]
+        except json.JSONDecodeError:
+            continue
+    # Multiple JSON values concatenated in one script tag
+    decoder = json.JSONDecoder()
+    values = []
+    index = 0
+    length = len(text)
+    while index < length:
+        while index < length and text[index].isspace():
+            index += 1
+        if index >= length:
+            break
+        try:
+            value, end = decoder.raw_decode(text, index)
+        except json.JSONDecodeError:
+            break
+        values.append(value)
+        index = end
+        while index < length and text[index] in '; \t\r\n':
+            index += 1
+    return values
+
+
 def _normalize_ld_json_to_recipe_candidates(data) -> List[dict]:
-    """Turn parsed JSON-LD into a list of candidate Recipe objects (handles @graph, top-level list, or single object)."""
-    if not data:
-        return []
-    if isinstance(data, list):
-        return data
-    if isinstance(data, dict):
-        if data.get('@type') == 'Recipe' or 'Recipe' in str(data.get('@type', [])):
-            return [data]
-        graph = data.get('@graph')
-        if isinstance(graph, list):
-            return graph
-        return []
-    return []
+    """Recursively find Recipe objects in JSON-LD (@graph, mainEntity, wrappers, lists)."""
+    candidates: List[dict] = []
+    seen: set[int] = set()
+
+    def visit(node: Any) -> None:
+        if isinstance(node, list):
+            for item in node:
+                visit(item)
+            return
+        if not isinstance(node, dict):
+            return
+        if _is_recipe_type(node.get('@type')) and id(node) not in seen:
+            seen.add(id(node))
+            candidates.append(node)
+        for key, value in node.items():
+            if key in ('@type', '@context'):
+                continue
+            if isinstance(value, (dict, list)):
+                visit(value)
+
+    visit(data)
+    return candidates
 
 
 def _normalize_structured_text(text: Optional[str]) -> str:
@@ -210,43 +304,52 @@ def _instruction_steps_from_structured(recipe_instructions: Any) -> List[str]:
         if isinstance(item, str):
             add_step(item)
             return
+        if isinstance(item, list):
+            for sub in item:
+                process_item(sub)
+            return
         if not isinstance(item, dict):
             return
-        # HowToStep
+        # HowToStep (direct text)
         text = item.get("text")
         if text:
             add_step(text)
             return
-        # HowToSection: flatten hasPart, itemListElement, or steps
+        # ListItem wrapper: {"@type": "ListItem", "item": {...}}
+        if "item" in item:
+            process_item(item.get("item"))
+            return
+        # HowToSection: flatten hasPart / itemListElement / steps
         for key in ("hasPart", "itemListElement", "steps"):
             part_list = item.get(key)
-            if isinstance(part_list, list):
-                for sub in part_list:
-                    process_item(sub)
-                return
-            if isinstance(part_list, dict) and part_list.get("text"):
-                add_step(part_list["text"])
-                return
+            if isinstance(part_list, (list, dict)):
+                process_item(part_list)
         # ItemList with listItem
-        list_items = item.get("itemListElement") or item.get("listItem")
-        if isinstance(list_items, list):
-            for li in list_items:
-                if isinstance(li, dict) and "item" in li:
-                    process_item(li["item"])
-                else:
-                    process_item(li)
-            return
+        if "listItem" in item:
+            process_item(item.get("listItem"))
+
+    def split_instruction_string(text: str) -> List[str]:
+        normalized = _normalize_structured_text(text)
+        if not normalized:
+            return []
+        blocks = [b.strip() for b in re.split(r"\n\s*\n", normalized) if b.strip()]
+        if len(blocks) == 1:
+            blocks = [b.strip() for b in re.split(r"\n+", normalized) if b.strip()]
+        split_steps: List[str] = []
+        for block in blocks:
+            # Split inline numbered steps such as "1. Mix. 2. Bake."
+            parts = re.split(r"\s+(?=(?:\d+[.)]|Step\s+\d+[:.]?)\s+)", block, flags=re.IGNORECASE)
+            for part in parts:
+                part = re.sub(r"^(?:\d+[.)]|Step\s+\d+[:.]?)\s*", "", part.strip(), flags=re.IGNORECASE).strip()
+                if part:
+                    split_steps.append(part)
+        return split_steps
 
     if recipe_instructions is None:
         return steps
     if isinstance(recipe_instructions, str):
-        # Single string: split by double newline or single newline and keep non-empty
-        for block in re.split(r"\n\s*\n", recipe_instructions):
-            block = _normalize_structured_text(block)
-            if block:
-                steps.append(block)
-        if not steps and recipe_instructions.strip():
-            steps.append(_normalize_structured_text(recipe_instructions))
+        for step in split_instruction_string(recipe_instructions):
+            steps.append(step)
         return steps
     if isinstance(recipe_instructions, dict):
         # Single HowToStep or HowToSection
@@ -265,56 +368,64 @@ def _extract_from_structured_data_with_raw(soup: BeautifulSoup, url: str) -> Tup
         json_scripts = soup.find_all('script', type='application/ld+json')
         for script in json_scripts:
             try:
-                raw = json.loads(script.string)
-                candidates = _normalize_ld_json_to_recipe_candidates(raw)
-                for data in candidates:
-                    if not isinstance(data, dict):
-                        continue
-                    if data.get('@type') != 'Recipe' and 'Recipe' not in str(data.get('@type', [])):
-                        continue
-                    title = _normalize_structured_text(data.get('name') or '')
-                    description = _normalize_structured_text(data.get('description') or '')
-                    if description and _is_likely_form_or_ui_junk(description):
-                        description = ''
-                    ingredients_list = []
-                    raw_lines = []
-                    recipe_ingredients = data.get('recipeIngredient')
-                    if isinstance(recipe_ingredients, list):
-                        for ing in recipe_ingredients:
-                            line = _ingredient_line_from_structured(ing)
+                script_values = _loads_json_ld_scripts(script.string or script.get_text())
+                for raw in script_values:
+                    candidates = _normalize_ld_json_to_recipe_candidates(raw)
+                    for data in candidates:
+                        if not isinstance(data, dict) or not _is_recipe_type(data.get('@type')):
+                            continue
+                        title = _normalize_structured_text(data.get('name') or '')
+                        description = _normalize_structured_text(data.get('description') or '')
+                        if description and _is_likely_form_or_ui_junk(description):
+                            description = ''
+                        ingredients_list = []
+                        raw_lines = []
+                        recipe_ingredients = data.get('recipeIngredient')
+                        if isinstance(recipe_ingredients, list):
+                            for ing in recipe_ingredients:
+                                line = _ingredient_line_from_structured(ing)
+                                if line:
+                                    raw_lines.append(line)
+                                    ingredients_list.append(Ingredient(name=line))
+                        elif isinstance(recipe_ingredients, str):
+                            line = _ingredient_line_from_structured(recipe_ingredients)
                             if line:
                                 raw_lines.append(line)
                                 ingredients_list.append(Ingredient(name=line))
-                    elif isinstance(recipe_ingredients, str):
-                        line = _ingredient_line_from_structured(recipe_ingredients)
-                        if line:
-                            raw_lines.append(line)
-                            ingredients_list.append(Ingredient(name=line))
-                    instruction_parts = _instruction_steps_from_structured(data.get('recipeInstructions'))
-                    instructions = '\n'.join(f"{i+1}. {step}" for i, step in enumerate(instruction_parts)) if instruction_parts else None
-                    prep_time = _parse_duration(data.get('prepTime'))
-                    cook_time = _parse_duration(data.get('cookTime'))
-                    servings = None
-                    recipe_yield = data.get('recipeYield')
-                    if recipe_yield is not None:
-                        yield_str = recipe_yield
-                        if isinstance(recipe_yield, list):
-                            yield_str = str(recipe_yield[0]) if recipe_yield else ''
-                        numbers = re.findall(r'\d+', str(yield_str))
-                        if numbers:
-                            servings = int(numbers[0])
-                    if title:
-                        return (RecipeCreate(
-                            title=title,
-                            description=description,
-                            ingredients=ingredients_list if ingredients_list else None,
-                            instructions=instructions,
-                            prep_time_minutes=prep_time,
-                            cook_time_minutes=cook_time,
-                            servings=servings,
-                            source_url=url
-                        ), raw_lines)
-            except (json.JSONDecodeError, KeyError, AttributeError):
+                        instruction_parts = _instruction_steps_from_structured(data.get('recipeInstructions'))
+                        instructions = '\n'.join(f"{i+1}. {step}" for i, step in enumerate(instruction_parts)) if instruction_parts else None
+                        prep_time = _parse_duration(data.get('prepTime'))
+                        cook_time = _parse_duration(data.get('cookTime'))
+                        total_time = _parse_duration(data.get('totalTime'))
+                        if total_time:
+                            if prep_time is None and cook_time is None:
+                                prep_time = total_time // 2 or None
+                                cook_time = total_time - (prep_time or 0) or None
+                            elif prep_time is None and cook_time is not None:
+                                prep_time = max(total_time - cook_time, 0) or None
+                            elif cook_time is None and prep_time is not None:
+                                cook_time = max(total_time - prep_time, 0) or None
+                        servings = None
+                        recipe_yield = data.get('recipeYield')
+                        if recipe_yield is not None:
+                            yield_str = recipe_yield
+                            if isinstance(recipe_yield, list):
+                                yield_str = str(recipe_yield[0]) if recipe_yield else ''
+                            numbers = re.findall(r'\d+', str(yield_str))
+                            if numbers:
+                                servings = int(numbers[0])
+                        if title:
+                            return (RecipeCreate(
+                                title=title,
+                                description=description,
+                                ingredients=ingredients_list if ingredients_list else None,
+                                instructions=instructions,
+                                prep_time_minutes=prep_time,
+                                cook_time_minutes=cook_time,
+                                servings=servings,
+                                source_url=url
+                            ), raw_lines)
+            except (json.JSONDecodeError, KeyError, AttributeError, TypeError):
                 continue
     except Exception as e:
         print(f"Error extracting structured data: {e}")
@@ -1132,21 +1243,96 @@ def _extract_all_text_fallback(soup: BeautifulSoup, url: str) -> Optional[Recipe
     return None
 
 
+def _normalize_image_url(src: Any, base_url: str) -> Optional[str]:
+    if not src or not isinstance(src, str):
+        return None
+    src = src.strip()
+    if not src or src.startswith('data:'):
+        return None
+    full_url = urljoin(base_url, src)
+    lower = full_url.lower()
+    if full_url.startswith('data:') or 'pixel' in lower or 'tracking' in lower:
+        return None
+    return full_url
+
+
+def _best_srcset_url(srcset: Optional[str], base_url: str) -> Optional[str]:
+    """Pick the largest candidate from a srcset attribute (width or density descriptors)."""
+    if not srcset:
+        return None
+    best_url = None
+    best_score = -1.0
+    for entry in srcset.split(','):
+        parts = entry.strip().split()
+        if not parts:
+            continue
+        url = _normalize_image_url(parts[0], base_url)
+        if not url:
+            continue
+        score = 1.0
+        if len(parts) > 1:
+            match = re.match(r'^(\d+(?:\.\d+)?)(w|x)$', parts[1].lower())
+            if match:
+                score = float(match.group(1)) * (1000.0 if match.group(2) == 'x' else 1.0)
+        if score >= best_score:
+            best_score = score
+            best_url = url
+    return best_url
+
+
+def _image_urls_from_ld_value(value: Any, base_url: str) -> List[str]:
+    """Extract image URLs from a JSON-LD image value (string, list, or ImageObject)."""
+    urls: List[str] = []
+    if isinstance(value, str):
+        url = _normalize_image_url(value, base_url)
+        if url:
+            urls.append(url)
+    elif isinstance(value, list):
+        for item in value:
+            urls.extend(_image_urls_from_ld_value(item, base_url))
+    elif isinstance(value, dict):
+        for key in ("url", "contentUrl", "@id"):
+            if value.get(key):
+                url = _normalize_image_url(value.get(key), base_url)
+                if url:
+                    urls.append(url)
+                    break
+    return urls
+
+
 def _get_image_urls_from_soup(soup: BeautifulSoup, base_url: str) -> List[str]:
-    """Collect all image URLs from the page (absolute). Prefer larger images, exclude tiny icons."""
-    seen = set()
-    urls = []
+    """Collect image URLs, prioritizing recipe/OG images and larger lazy-loaded content images."""
+    prioritized: List[str] = []
+    content: List[str] = []
+    seen: set[str] = set()
+
+    def add(bucket: List[str], url: Optional[str]) -> None:
+        if url and url not in seen:
+            seen.add(url)
+            bucket.append(url)
+
+    # 1. Recipe images declared in JSON-LD
+    for script in soup.find_all('script', type='application/ld+json'):
+        for raw in _loads_json_ld_scripts(script.string or script.get_text()):
+            for data in _normalize_ld_json_to_recipe_candidates(raw):
+                for url in _image_urls_from_ld_value(data.get('image'), base_url):
+                    add(prioritized, url)
+                for url in _image_urls_from_ld_value(data.get('thumbnailUrl'), base_url):
+                    add(prioritized, url)
+
+    # 2. Open Graph / Twitter meta images
+    meta_keys = {
+        'og:image', 'og:image:secure_url', 'og:image:url',
+        'twitter:image', 'twitter:image:src', 'image',
+    }
+    for meta in soup.find_all('meta'):
+        key = (meta.get('property') or meta.get('name') or meta.get('itemprop') or '').strip().lower()
+        if key in meta_keys:
+            add(prioritized, _normalize_image_url(meta.get('content'), base_url))
+
+    # 3. DOM images: prefer srcset/lazy attributes over placeholder src
+    hero_hints = ('hero', 'recipe', 'featured', 'main-image', 'post-image')
     for img in soup.find_all('img'):
-        src = img.get('src')
-        if not src or not src.strip():
-            continue
-        full_url = urljoin(base_url, src.strip())
-        if full_url in seen:
-            continue
-        seen.add(full_url)
-        # Skip data URLs and common tracking/icon paths
-        if full_url.startswith('data:') or 'pixel' in full_url.lower() or 'tracking' in full_url.lower():
-            continue
         w, h = img.get('width'), img.get('height')
         if w and h:
             try:
@@ -1154,8 +1340,29 @@ def _get_image_urls_from_soup(soup: BeautifulSoup, base_url: str) -> List[str]:
                     continue
             except (ValueError, TypeError):
                 pass
-        urls.append(full_url)
-    return urls
+        chosen = None
+        for attr in ('srcset', 'data-srcset'):
+            chosen = _best_srcset_url(img.get(attr), base_url)
+            if chosen:
+                break
+        if not chosen:
+            for attr in ('data-src', 'data-lazy-src', 'data-original', 'src'):
+                chosen = _normalize_image_url(img.get(attr), base_url)
+                if chosen:
+                    break
+        if not chosen:
+            continue
+        attrs_text = ' '.join(
+            str(img.get(attr) or '') for attr in ('class', 'id', 'itemprop', 'alt')
+        ).lower()
+        is_hero = img.get('itemprop') == 'image' or any(hint in attrs_text for hint in hero_hints)
+        add(prioritized if is_hero else content, chosen)
+
+    # 4. <picture><source srcset>
+    for source in soup.find_all('source'):
+        add(content, _best_srcset_url(source.get('srcset') or source.get('data-srcset'), base_url))
+
+    return (prioritized + content)[:30]
 
 
 async def extract_recipe_preview_from_url(url: str) -> Optional[Dict]:
@@ -1163,15 +1370,10 @@ async def extract_recipe_preview_from_url(url: str) -> Optional[Dict]:
     Fetch URL once and return recipe + raw_ingredient_lines + image_urls for the import preview screen.
     Returns a dict compatible with RecipeImportPreview schema.
     """
-    async with httpx.AsyncClient(headers=DEFAULT_HTTP_HEADERS) as client:
-        try:
-            response = await client.get(url, timeout=15.0, follow_redirects=True)
-            response.raise_for_status()
-            html_content = response.text
-            soup = BeautifulSoup(html_content, 'html.parser')
-        except Exception as e:
-            print(f"Error fetching URL for preview: {e}")
-            return None
+    html_content = await _fetch_html(url)
+    if not html_content:
+        return None
+    soup = BeautifulSoup(html_content, 'html.parser')
 
     image_urls = _get_image_urls_from_soup(soup, url)
 
@@ -1190,77 +1392,27 @@ async def extract_recipe_preview_from_url(url: str) -> Optional[Dict]:
             payload["recipe"]["ingredients"] = [p.model_dump() for p in parsed]
         return payload
 
-    # Try soup-based extraction first (single fetch)
-    recipe, raw_lines = _extract_from_structured_data_with_raw(soup, url)
-    if recipe:
-        return _preview_payload(recipe, raw_lines, image_urls)
-
-    recipe, raw_lines, instructions_raw_override = _extract_from_html_impl(soup, url)
-    if recipe:
-        return _preview_payload(recipe, raw_lines, image_urls, instructions_raw_override)
-
-    fallback_recipe = _extract_all_text_fallback(soup, url)
-    if fallback_recipe:
-        return {
-            "recipe": fallback_recipe.model_dump(),
-            "raw_ingredient_lines": [],
-            "image_urls": image_urls,
-            "instructions_raw": fallback_recipe.instructions,
-        }
-
-    # Last: try recipe_scrapers (may do a second fetch)
-    try:
-        scraper = scrape_me(url)
-        if scraper:
-            title = scraper.title() if hasattr(scraper, 'title') else None
-            description = scraper.description() if hasattr(scraper, 'description') else None
-            if description and _is_likely_form_or_ui_junk(description):
-                description = None
-            instructions = scraper.instructions() if hasattr(scraper, 'instructions') else None
-            ingredients_list = []
-            raw_ingredients = []
-            if hasattr(scraper, 'ingredients'):
-                raw_ingredients = [str(ing) for ing in scraper.ingredients()]
-                for ing in raw_ingredients:
-                    ingredients_list.append(Ingredient(name=ing))
-            prep_time = cook_time = None
-            if hasattr(scraper, 'total_time') and scraper.total_time():
-                t = scraper.total_time() // 2
-                prep_time = cook_time = t
-            servings = None
-            if hasattr(scraper, 'yields') and scraper.yields():
-                numbers = re.findall(r'\d+', str(scraper.yields()))
-                if numbers:
-                    servings = int(numbers[0])
-            if title and (ingredients_list or instructions):
-                recipe = RecipeCreate(
-                    title=title,
-                    description=description,
-                    ingredients=ingredients_list if ingredients_list else None,
-                    instructions=instructions,
-                    prep_time_minutes=prep_time,
-                    cook_time_minutes=cook_time,
-                    servings=servings,
-                    source_url=url,
-                )
-                return _preview_payload(recipe, raw_ingredients, image_urls)
-    except Exception as e:
-        print(f"recipe-scrapers failed in preview: {e}")
-
-    return None
+    recipe, raw_lines, instructions_raw_override = _extract_from_page(soup, html_content, url)
+    if not recipe:
+        return None
+    return _preview_payload(recipe, raw_lines, image_urls, instructions_raw_override)
 
 
 # Known measurement units (and common abbreviations). If parsed "unit" isn't here, treat as part of name.
 _MEASUREMENT_UNITS = frozenset({
     "g", "gr", "gram", "grams", "kg", "kilogram", "kilograms",
-    "mg", "ml", "milliliter", "milliliters", "l", "liter", "liters", "litre", "litres",
+    "mg", "ml", "milliliter", "milliliters", "millilitre", "millilitres",
+    "l", "liter", "liters", "litre", "litres",
     "oz", "ounce", "ounces", "lb", "lbs", "pound", "pounds",
+    "fl oz", "fluid ounce", "fluid ounces",
     "cup", "cups", "tbsp", "tbs", "tablespoon", "tablespoons",
     "tsp", "teaspoon", "teaspoons", "pinch", "pinches",
+    "pint", "pints", "quart", "quarts", "gallon", "gallons",
     "clove", "cloves", "slice", "slices", "piece", "pieces", "can", "cans",
     "bunch", "bunches", "sprig", "sprigs", "stalk", "stalks", "leaf", "leaves",
-    "pack", "packs", "package", "packages", "bag", "bags", "box", "boxes",
+    "stick", "sticks", "pack", "packs", "package", "packages", "bag", "bags", "box", "boxes",
     "dash", "drop", "drops", "handful", "handfuls",
+    "inch", "inches", "cm", "mm",
 })
 
 # Unicode fraction to decimal for quantity parsing (½ ¼ ¾ ⅓ ⅔ etc.)
@@ -1271,6 +1423,84 @@ _UNICODE_FRACTION = {
     "\u215D": 0.625, "\u215E": 0.875,
 }
 
+_APPROX_PREFIX_RE = re.compile(
+    r'^\s*(?:(?:about|approx\.?|approximately|roughly|around|circa|ca\.?)\s+|(?:~|∼|≈)\s*)',
+    re.IGNORECASE,
+)
+_RANGE_DASH_RE = re.compile(r'(?<=\d)\s*[–—−]\s*(?=\d)')
+_RANGE_WORD_RE = re.compile(r'(?<=\d)\s+(?:to|or)\s+(?=\d)', re.IGNORECASE)
+_DECIMAL_COMMA_RE = re.compile(r'(?<=\d),(?=\d)')
+
+
+def _normalize_ingredient_line(line: str) -> str:
+    """Normalize approximate markers, ranges, decimal commas, and Unicode fractions."""
+    normalized = line.strip()
+    previous = None
+    while previous != normalized:
+        previous = normalized
+        normalized = _APPROX_PREFIX_RE.sub('', normalized, count=1).strip()
+    normalized = _RANGE_DASH_RE.sub('-', normalized)
+    normalized = _RANGE_WORD_RE.sub('-', normalized)
+    normalized = _DECIMAL_COMMA_RE.sub('.', normalized)
+    for char, value in _UNICODE_FRACTION.items():
+        normalized = re.sub(
+            r'(\d+)\s*' + re.escape(char),
+            lambda m, v=value: str(float(m.group(1)) + v),
+            normalized,
+        )
+        normalized = normalized.replace(char, str(value))
+    return re.sub(r'\s+', ' ', normalized).strip()
+
+
+def _parse_quantity(qty_str: Optional[str]) -> Optional[float]:
+    if not qty_str:
+        return None
+    value = qty_str.strip()
+    if '-' in value:
+        value = value.split('-', 1)[0].strip()
+    if not value:
+        return None
+    try:
+        from fractions import Fraction
+        parts = value.split()
+        if len(parts) == 2 and '/' in parts[1]:
+            return float(Fraction(parts[0])) + float(Fraction(parts[1]))
+        if '/' in value:
+            return float(Fraction(value))
+        return float(value)
+    except (ValueError, ZeroDivisionError):
+        match = re.match(r'^[\d.]+', value)
+        if match:
+            try:
+                return float(match.group(0))
+            except ValueError:
+                return None
+    return None
+
+
+def _split_unit_and_name(rest: str) -> Tuple[Optional[str], str]:
+    """Split a leading known unit (including two-word units like 'fl oz') from the ingredient name."""
+    if not rest:
+        return None, ''
+    match = re.match(r'^([A-Za-z]+)\.?', rest)
+    if not match:
+        return None, rest
+    first = match.group(1)
+    consumed = match.end()
+    unit_candidate = first.lower()
+    # Check two-word units such as "fl oz" / "fluid ounces".
+    if re.match(r'^\s+[A-Za-z]+\.?', rest[consumed:]):
+        second = re.match(r'^\s+([A-Za-z]+)\.?', rest[consumed:])
+        if second:
+            two_word = f"{first} {second.group(1)}".lower()
+            if two_word in _MEASUREMENT_UNITS:
+                unit_candidate = two_word
+                consumed += second.end()
+    if unit_candidate in _MEASUREMENT_UNITS:
+        name = re.sub(r'^,\s*', '', rest[consumed:].strip()).strip()
+        return unit_candidate, name
+    return None, rest
+
 
 def parse_ingredient_lines(raw_lines: List[str], pattern: str = "quantity_unit_name") -> List[Ingredient]:
     """
@@ -1278,115 +1508,87 @@ def parse_ingredient_lines(raw_lines: List[str], pattern: str = "quantity_unit_n
     pattern: "quantity_unit_name" | "quantity_only" | "name_only"
     """
     result = []
+    qty_pattern = r'[\d./]+(?:-\d+)?(?:\s+\d+/\d+)?'
     for line in raw_lines:
-        line = (line or "").strip()
-        if not line:
+        original = (line or "").strip()
+        if not original:
             continue
         if pattern == "name_only":
-            result.append(Ingredient(name=line))
+            result.append(Ingredient(name=original))
             continue
-        # Normalize line for parsing: replace Unicode fractions with decimal
-        parse_line = line
-        # Leading fraction only (e.g. "½ cup" -> "0.5 cup")
-        for char, val in _UNICODE_FRACTION.items():
-            if line.startswith(char) or re.match(r"^\s*" + re.escape(char), line):
-                parse_line = re.sub(r"^\s*" + re.escape(char) + r"\s*", str(val) + " ", line)
-                break
-        # Digit + fraction (e.g. "2½ cups" -> "2.5 cups") so the regex sees one number
-        for char, val in _UNICODE_FRACTION.items():
-            def repl(m):
-                try:
-                    return str(float(m.group(1)) + val)
-                except (ValueError, TypeError):
-                    return m.group(0)
-            parse_line = re.sub(r"(\d+)\s*" + re.escape(char), repl, parse_line)
-        # Match optional number (or range e.g. 4-6), optional unit (letters), rest is name
+
+        parse_line = _normalize_ingredient_line(original)
         if pattern == "quantity_unit_name":
-            m = re.match(r"^\s*([\d./]+(?:-\d+)?(?:\s+\d+/\d+)?)?\s*([a-zA-Zª°]+)?\s*(.+)$", parse_line)
-            if m:
-                qty_str, unit, name = m.group(1), m.group(2), (m.group(3) or "").strip()
-                # Strip leading comma from name (e.g. "200 grams, fresh coconut milk" -> name "fresh coconut milk")
-                name = re.sub(r"^,\s*", "", name).strip()
-                # Strip range remnant from name (e.g. "4-6 cloves" gave name "-6 cloves" -> "cloves"; "-6 fresh chillies" -> "fresh chillies")
-                name = re.sub(r"^-\s*\d+\s+", "", name).strip()
-                qty = None
-                if qty_str:
-                    qty_str = qty_str.strip()
-                    # Range: "4-6" -> use first (lower) number
-                    if "-" in qty_str and re.match(r"^\d+-\d+", qty_str):
-                        try:
-                            qty = float(re.match(r"^(\d+)", qty_str).group(1))
-                        except (AttributeError, ValueError):
-                            pass
-                    if qty is None:
-                        if "/" in qty_str:
-                            parts = re.split(r"\s+", qty_str, 1)
-                            try:
-                                from fractions import Fraction
-                                qty = float(Fraction(parts[0]))
-                                if len(parts) > 1:
-                                    qty += float(Fraction(parts[1]))
-                            except (ValueError, ZeroDivisionError):
-                                try:
-                                    qty = float(re.search(r"[\d.]+", qty_str).group())
-                                except (AttributeError, ValueError):
-                                    pass
-                        else:
-                            try:
-                                qty = float(re.sub(r"\s+", "", qty_str))
-                            except ValueError:
-                                first_num = re.match(r"^[\d.]+", qty_str)
-                                if first_num:
-                                    try:
-                                        qty = float(first_num.group(0))
-                                    except ValueError:
-                                        pass
-                # If "unit" isn't a real measurement (e.g. "ripe" in "1 ripe mango"), treat as part of name
-                if unit and unit.lower() not in _MEASUREMENT_UNITS:
-                    # If name is a single character, merge without space so "eg" + "g" -> "egg"
-                    name = (unit + name) if (name and len(name.strip()) <= 1) else (f"{unit} {name}".strip() if name else unit)
-                    unit = None
-                result.append(Ingredient(name=name or line, quantity=qty, unit=unit if unit else None))
-            else:
-                result.append(Ingredient(name=line))
+            match = re.match(r'^(' + qty_pattern + r')?\s*(.*)$', parse_line)
+            if not match or not match.group(1):
+                result.append(Ingredient(name=parse_line or original))
+                continue
+            qty = _parse_quantity(match.group(1))
+            rest = match.group(2).strip()
+            # Handle multiplier syntax such as "2 x 400g cans".
+            rest = re.sub(r'^[x×*]\s+', '', rest, flags=re.IGNORECASE).strip()
+            unit, name = _split_unit_and_name(rest)
+            result.append(Ingredient(name=name or parse_line or original, quantity=qty, unit=unit))
         elif pattern == "quantity_only":
-            m = re.match(r"^\s*([\d.]+)\s+(.+)$", line)
-            if m:
-                try:
-                    qty = float(m.group(1))
-                    name = m.group(2).strip()
-                    result.append(Ingredient(name=name, quantity=qty, unit=None))
-                except ValueError:
-                    result.append(Ingredient(name=line))
+            match = re.match(r'^(' + qty_pattern + r')\s+(.+)$', parse_line)
+            qty = _parse_quantity(match.group(1)) if match else None
+            if match and qty is not None:
+                result.append(Ingredient(name=match.group(2).strip(), quantity=qty, unit=None))
             else:
-                result.append(Ingredient(name=line))
+                result.append(Ingredient(name=parse_line or original))
         else:
-            result.append(Ingredient(name=line))
+            result.append(Ingredient(name=parse_line or original))
     return result
 
 
-def _parse_duration(duration_str: Optional[str]) -> Optional[int]:
-    """Parse ISO 8601 duration (PT30M) or similar to minutes"""
-    if not duration_str:
+def _parse_duration(duration_str: Optional[Any]) -> Optional[int]:
+    """Parse ISO 8601 durations (PT30M, P0DT0H30M, lowercase) and human durations into minutes."""
+    if duration_str is None:
         return None
-    
-    try:
-        # ISO 8601 format: PT30M, PT1H30M, etc.
-        if duration_str.startswith('PT'):
-            duration_str = duration_str[2:]
-            minutes = 0
-            hours = re.search(r'(\d+)H', duration_str)
-            if hours:
-                minutes += int(hours.group(1)) * 60
-            mins = re.search(r'(\d+)M', duration_str)
-            if mins:
-                minutes += int(mins.group(1))
-            return minutes if minutes > 0 else None
-        # Simple number (assume minutes)
-        numbers = re.findall(r'\d+', duration_str)
-        if numbers:
-            return int(numbers[0])
-    except:
-        pass
-    
+    if isinstance(duration_str, (int, float)):
+        return int(round(duration_str)) if duration_str > 0 else None
+
+    text = str(duration_str).strip()
+    if not text:
+        return None
+
+    iso_match = re.match(
+        r'^P(?:(?P<days>\d+(?:\.\d+)?)D)?'
+        r'(?:T(?:(?P<hours>\d+(?:\.\d+)?)H)?'
+        r'(?:(?P<minutes>\d+(?:\.\d+)?)M)?'
+        r'(?:(?P<seconds>\d+(?:\.\d+)?)S)?)?$',
+        text,
+        re.IGNORECASE,
+    )
+    if iso_match and any(iso_match.groupdict().values()):
+        total = 0.0
+        if iso_match.group('days'):
+            total += float(iso_match.group('days')) * 24 * 60
+        if iso_match.group('hours'):
+            total += float(iso_match.group('hours')) * 60
+        if iso_match.group('minutes'):
+            total += float(iso_match.group('minutes'))
+        if iso_match.group('seconds'):
+            total += float(iso_match.group('seconds')) / 60
+        return int(round(total)) if total > 0 else None
+
+    total = 0.0
+    hours_match = re.search(r'(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b', text, re.IGNORECASE)
+    if hours_match:
+        total += float(hours_match.group(1)) * 60
+    mins_match = re.search(r'(\d+(?:\.\d+)?)\s*(?:minutes?|mins?|m)\b', text, re.IGNORECASE)
+    if mins_match:
+        total += float(mins_match.group(1))
+    if total > 0:
+        return int(round(total))
+
+    colon_match = re.match(r'^(\d+):(\d{1,2})$', text)
+    if colon_match:
+        total = int(colon_match.group(1)) * 60 + int(colon_match.group(2))
+        return total if total > 0 else None
+
+    numbers = re.findall(r'\d+(?:\.\d+)?', text)
+    if numbers:
+        value = float(numbers[0])
+        return int(round(value)) if value > 0 else None
     return None

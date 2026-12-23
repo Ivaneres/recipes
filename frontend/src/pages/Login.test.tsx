@@ -36,45 +36,45 @@ describe('Login', () => {
     vi.clearAllMocks()
   })
 
-  it('renders login form by default', () => {
+  it('renders the Hearth login form by default', () => {
     renderLogin()
-    expect(screen.getByRole('heading', { name: 'Welcome Back' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sign in to Hearth' })).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Enter your username')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Login as Guest/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Continue as guest' })).toBeInTheDocument()
   })
 
   it('switches to register form when Register is clicked', async () => {
     renderLogin()
     await userEvent.click(screen.getByRole('button', { name: 'Register' }))
-    expect(screen.getByRole('heading', { name: 'Create Account' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Confirm your password')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Create Account' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument()
   })
 
-  it('shows Passwords do not match when register with mismatched passwords', async () => {
+  it('shows Passwords do not match when registering with mismatched passwords', async () => {
     renderLogin()
     await userEvent.click(screen.getByRole('button', { name: 'Register' }))
     await userEvent.type(screen.getByPlaceholderText('Enter your username'), 'testuser')
     await userEvent.type(screen.getByPlaceholderText('Enter your email'), 'test@example.com')
     await userEvent.type(screen.getByPlaceholderText('Enter your password'), 'pass123')
     await userEvent.type(screen.getByPlaceholderText('Confirm your password'), 'pass456')
-    await userEvent.click(screen.getByRole('button', { name: 'Create Account' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(screen.getByText('Passwords do not match')).toBeInTheDocument()
     expect(mockRegister).not.toHaveBeenCalled()
   })
 
-  it('calls login and navigate on successful sign in', async () => {
+  it('calls login and navigates to recipes on successful sign in', async () => {
     mockLogin.mockResolvedValueOnce(undefined)
     renderLogin()
     await userEvent.type(screen.getByPlaceholderText('Enter your username'), 'admin')
     await userEvent.type(screen.getByPlaceholderText('Enter your password'), 'admin')
-    await userEvent.click(screen.getByRole('button', { name: 'Sign In' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith('admin', 'admin')
-      expect(mockNavigate).toHaveBeenCalledWith('/')
+      expect(mockNavigate).toHaveBeenCalledWith('/recipes')
     })
   })
 
@@ -83,16 +83,16 @@ describe('Login', () => {
     renderLogin()
     await userEvent.type(screen.getByPlaceholderText('Enter your username'), 'bad')
     await userEvent.type(screen.getByPlaceholderText('Enter your password'), 'bad')
-    await userEvent.click(screen.getByRole('button', { name: 'Sign In' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     await waitFor(() => {
       expect(screen.getByText('Invalid credentials')).toBeInTheDocument()
     })
   })
 
-  it('calls loginAsGuest and navigate when Login as Guest is clicked', async () => {
+  it('calls loginAsGuest and navigates when Continue as guest is clicked', async () => {
     renderLogin()
-    await userEvent.click(screen.getByRole('button', { name: /Login as Guest/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Continue as guest' }))
     expect(mockLoginAsGuest).toHaveBeenCalled()
-    expect(mockNavigate).toHaveBeenCalledWith('/')
+    expect(mockNavigate).toHaveBeenCalledWith('/recipes')
   })
 })

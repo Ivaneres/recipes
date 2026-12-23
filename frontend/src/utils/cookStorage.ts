@@ -5,6 +5,7 @@ export type CookProgress = {
   checkedSteps: number[];
   stepIndex: number;
   updatedAt: number;
+  finished?: boolean;
 };
 
 export type RecentCook = {

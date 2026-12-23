@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Button } from './ui/Button';
 import { Card, CardContent } from './ui/Card';
 import { useToast } from './ui/Toast';
+import { useAuthSheet } from './hearth/AuthSheet';
 
 interface Comment {
   id: number;
@@ -34,7 +34,7 @@ interface AdminFeaturesProps {
 // Component for ratings and comments (available to everyone)
 export function RecipeInteractions({ recipeId }: { recipeId: number }) {
   const { isGuest } = useAuth();
-  const navigate = useNavigate();
+  const { openAuth } = useAuthSheet();
   const { push } = useToast();
   const [comments, setComments] = useState<Comment[]>([]);
   const [ratings, setRatings] = useState<Rating[]>([]);
@@ -68,7 +68,7 @@ export function RecipeInteractions({ recipeId }: { recipeId: number }) {
 
   const handleAddComment = async () => {
     if (isGuest) {
-      navigate('/login');
+      openAuth('general');
       return;
     }
     if (!newComment.trim()) return;
@@ -122,7 +122,7 @@ export function RecipeInteractions({ recipeId }: { recipeId: number }) {
 
   const handleAddRating = async () => {
     if (isGuest) {
-      navigate('/login');
+      openAuth('general');
       return;
     }
     setLoading(true);
@@ -155,9 +155,9 @@ export function RecipeInteractions({ recipeId }: { recipeId: number }) {
         )}
         {isGuest ? (
           <div className="mt-3 rounded-lg border border-border bg-surface px-4 py-3 text-sm">
-            <div className="font-medium">Log in to rate</div>
+            <div className="font-medium">Sign in to rate</div>
             <div className="mt-2">
-              <Button variant="primary" size="sm" onClick={() => navigate('/login')}>
+              <Button variant="primary" size="sm" onClick={() => openAuth('general')}>
                 Log in
               </Button>
             </div>
@@ -189,9 +189,9 @@ export function RecipeInteractions({ recipeId }: { recipeId: number }) {
           <div className="text-base font-semibold">Comments</div>
         {isGuest ? (
           <div className="mt-3 rounded-lg border border-border bg-surface px-4 py-3 text-sm">
-            <div className="font-medium">Log in to comment</div>
+            <div className="font-medium">Sign in to comment</div>
             <div className="mt-2">
-              <Button variant="primary" size="sm" onClick={() => navigate('/login')}>
+              <Button variant="primary" size="sm" onClick={() => openAuth('general')}>
                 Log in
               </Button>
             </div>

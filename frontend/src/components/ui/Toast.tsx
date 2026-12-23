@@ -24,14 +24,7 @@ export function useToast() {
 }
 
 function kindClasses(kind: ToastKind) {
-  switch (kind) {
-    case 'success':
-      return 'border-border bg-surface';
-    case 'error':
-      return 'border-danger/30 bg-surface';
-    default:
-      return 'border-border bg-surface';
-  }
+  return kind === 'error' ? 'h-toast-error' : '';
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -49,19 +42,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ push }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4">
+      <div className="pointer-events-none fixed inset-x-0 z-[300] flex flex-col items-center gap-2 px-4" style={{ bottom: 96 }}>
         {items.map((t) => (
           <div
             key={t.id}
-            className={cn(
-              'pointer-events-auto w-full max-w-md rounded-lg border shadow-popover px-4 py-3',
-              kindClasses(t.kind)
-            )}
+            className={cn('h-toast', kindClasses(t.kind))}
             role="status"
             aria-live="polite"
           >
-            {t.title && <div className="text-sm font-semibold">{t.title}</div>}
-            <div className="text-sm text-muted">{t.message}</div>
+            {t.title && <div className="font-semibold">{t.title}</div>}
+            <div style={{ opacity: 0.9 }}>{t.message}</div>
           </div>
         ))}
       </div>

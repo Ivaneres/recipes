@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sage — Calm companion concept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#edf0e6; --surface:#fbfcf7; --surface2:#e4eadc; --ink:#18231b; --muted:#697367;
+  --line:#d8dfd0; --line2:#c9d2c0; --forest:#214a35; --forest2:#17392a; --sage:#b9c9a9;
+  --amber:#f0c96d; --amber-soft:#fbf1d7; --coral:#dd7850; --coral-soft:#f9e4da;
+  --shadow:0 18px 44px -28px rgba(30,50,35,.38); --r:24px;
+  --font:'Manrope',system-ui,sans-serif; --mono:'DM Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;min-width:320px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+:focus-visible{outline:3px solid rgba(33,74,53,.4);outline-offset:3px;border-radius:10px}
+h1,h2,h3,p{margin:0}
+svg{width:18px;height:18px;flex:none}
+.mono{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--forest)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:14px;border:1px solid transparent;font-weight:700;font-size:14px;transition:all .16s ease;white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn-primary{background:var(--forest);color:#fff;box-shadow:0 10px 22px -14px rgba(23,57,42,.8)}
+.btn-primary:hover{background:var(--forest2)}
+.btn-amber{background:var(--amber);color:#2a2209}
+.btn-amber:hover{background:#f5d583}
+.btn-ghost{background:var(--surface);border-color:var(--line2);color:var(--ink)}
+.btn-ghost:hover{background:#fff;border-color:#b4c0a9}
+.btn-soft{background:var(--surface2);color:var(--forest)}
+.btn-danger-soft{background:var(--coral-soft);color:#8f3f22}
+.btn-sm{min-height:40px;padding:0 15px;font-size:13px;border-radius:12px}
+.btn-lg{min-height:54px;padding:0 24px;font-size:15px;border-radius:16px}
+.btn-icon{width:44px;padding:0;min-height:44px}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;background:var(--surface2);font-size:11.5px;font-weight:600;color:#4e5a4e;white-space:nowrap}
+.tag svg{width:13px;height:13px}
+
+/* App shell: sidebar on desktop */
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;padding:26px 18px 20px;display:flex;flex-direction:column;border-right:1px solid var(--line);background:rgba(251,252,247,.55)}
+.brand{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800;letter-spacing:-.04em;padding:0 10px}
+.brand-mark{width:36px;height:36px;border-radius:13px;background:var(--forest);color:var(--amber);display:grid;place-items:center}
+.brand-mark svg{width:20px;height:20px}
+.side-nav{display:flex;flex-direction:column;gap:4px;margin-top:34px}
+.side-nav a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:13px;font-size:14px;font-weight:600;color:var(--muted);transition:all .15s}
+.side-nav a:hover{background:rgba(255,255,255,.6);color:var(--ink)}
+.side-nav a.active{background:var(--forest);color:#fff;box-shadow:0 10px 22px -16px rgba(23,57,42,.8)}
+.side-nav a.active svg{color:var(--amber)}
+.side-nav .soon{margin-left:auto;font-family:var(--mono);font-size:9px;background:rgba(255,255,255,.14);padding:2px 5px;border-radius:5px}
+.side-foot{margin-top:auto}
+.guest-card{padding:16px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.guest-card .row{display:flex;align-items:center;gap:9px}
+.guest-card .dot{width:30px;height:30px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;color:var(--forest);font-weight:800;font-size:11px}
+.guest-card b{font-size:13px;font-weight:700}
+.guest-card p{font-size:12px;line-height:1.5;color:var(--muted);margin-top:9px}
+.guest-card .btn{width:100%;margin-top:12px;min-height:40px}
+.main{min-width:0;padding:0 0 70px}
+.topbar{height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 38px;border-bottom:1px solid rgba(216,223,208,.6);position:sticky;top:0;z-index:40;background:rgba(237,240,230,.86);backdrop-filter:blur(14px)}
+.topbar-title{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
+.topbar-title i{width:6px;height:6px;border-radius:50%;background:#71a172;display:block}
+.topbar-actions{display:flex;align-items:center;gap:8px}
+.mobile-brand{display:none}
+.page{width:min(1130px,calc(100% - 76px));margin:0 auto;padding:32px 0 20px}
+.mobile-nav{display:none}
+/* Home */
+.home-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:24px}
+.home-head h1{font-size:clamp(32px,3.7vw,46px);font-weight:800;letter-spacing:-.035em;line-height:1.1;margin-top:10px}
+.home-head p{color:var(--muted);font-size:14.5px;margin-top:10px;max-width:52ch}
+.search-row{position:relative;margin-bottom:16px}
+.search-row>svg{position:absolute;left:19px;top:50%;transform:translateY(-50%);color:var(--forest);width:20px;height:20px}
+.search-row input{width:100%;height:58px;border-radius:18px;border:1px solid var(--line2);background:var(--surface);padding:0 110px 0 52px;font-size:15px;box-shadow:0 10px 30px -24px rgba(30,50,35,.5)}
+.search-row input::placeholder{color:#8d978b}
+.search-row input:focus{outline:none;border-color:var(--forest);box-shadow:0 0 0 4px rgba(33,74,53,.1)}
+.search-row kbd{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:10px;color:var(--muted);border:1px solid var(--line2);border-radius:7px;padding:4px 8px;background:var(--surface2)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{min-height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:rgba(251,252,247,.55);font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;transition:all .15s}
+.chip:hover{border-color:var(--forest);color:var(--ink)}
+.chip.active{background:var(--forest);border-color:var(--forest);color:#fff}
+.chip .n{font-family:var(--mono);font-size:10px;opacity:.7;margin-left:5px}
+
+.resume{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:var(--amber-soft);border:1px solid #eddaa6;margin:20px 0 4px}
+.resume .ic{width:46px;height:46px;border-radius:14px;background:var(--amber);color:#372b08;display:grid;place-items:center;flex:none}
+.resume .ic svg{width:22px;height:22px}
+.resume-copy{flex:1;min-width:0}
+.resume-copy strong{display:block;font-size:16px;font-weight:800;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resume-copy small{display:block;font-size:12px;color:#77663a;margin-top:1px}
+.resume .bar{height:5px;border-radius:99px;background:rgba(55,43,8,.12);margin-top:8px;overflow:hidden;max-width:280px}
+.resume .bar i{display:block;height:100%;border-radius:99px;background:var(--forest)}
+.resume .btn{flex:none}
+
+.pick{display:flex;align-items:center;gap:14px;padding:10px 14px 10px 10px;border-radius:20px;background:var(--forest);color:#fff;margin:22px 0 22px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.pick::after{content:"";position:absolute;right:-40px;top:-60px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(240,201,109,.22),transparent 70%);pointer-events:none}
+.pick img{width:76px;height:76px;border-radius:14px;object-fit:cover;flex:none}
+.pick-copy{flex:1;min-width:0}
+.pick-copy .eyebrow{color:var(--amber);font-size:10px}
+.pick-copy strong{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick-copy small{display:block;font-size:12px;color:#c7d6c6;margin-top:1px}
+.pick .btn{flex:none;position:relative;z-index:1}
+
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.sec-head h2{font-size:22px;font-weight:800;letter-spacing:-.025em}
+.sec-head .count{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.rcard{display:grid;grid-template-columns:190px minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;min-height:240px;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;position:relative}
+.rcard:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:#c3cdb9}
+.rcard-media{position:relative;overflow:hidden;background:var(--surface2);display:block}
+.rcard-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .65s cubic-bezier(.2,.7,.2,1)}
+.rcard:hover .rcard-media img{transform:scale(1.05)}
+.rcard-media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,20,12,.22),transparent 40%);pointer-events:none}
+.time-badge{position:absolute;left:11px;top:11px;z-index:2;display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:9px;background:rgba(251,252,247,.93);backdrop-filter:blur(8px);font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--ink)}
+.time-badge svg{width:12px;height:12px;color:var(--forest)}
+.fav-btn{position:static;width:32px;height:32px;flex:none;border-radius:10px;border:0;background:var(--surface2);color:var(--ink);display:grid;place-items:center;transition:all .15s}
+.fav-btn:hover{background:#dbe3d2}
+.fav-btn.on{background:var(--coral);color:#fff}
+.fav-btn.on svg{fill:currentColor}
+.fav-btn svg{width:15px;height:15px}
+.rcard-body{padding:17px 18px 16px;display:flex;flex-direction:column;min-width:0}
+.rcard-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rcard-cat{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--forest)}
+.rating{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:#4a5549}
+.rating svg{width:12px;height:12px;color:#d49a26;fill:#d49a26}
+.rcard-title{font-size:21px;font-weight:800;letter-spacing:-.025em;line-height:1.16;margin-top:6px}
+.rcard-title a:hover{color:var(--forest)}
+.rcard-short{font-size:13px;line-height:1.55;color:var(--muted);margin-top:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rcard-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.rcard-tags .tag{background:var(--surface2);font-size:11px;padding:4px 8px}
+.card-progress{margin-top:11px;display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--forest)}
+.card-progress .bar{flex:1;height:4px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.card-progress .bar i{display:block;height:100%;background:var(--forest);border-radius:99px}
+.rcard-actions{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:14px}
+.rcard-actions .btn-primary{flex:1;min-height:42px;font-size:13px;border-radius:12px}
+.rcard-actions .btn-ghost{flex:none;min-height:42px;border-radius:12px;padding:0 13px;font-size:13px}
+.empty{grid-column:1/-1;text-align:center;padding:64px 20px;background:var(--surface);border:1px dashed var(--line2);border-radius:22px;color:var(--muted)}
+.empty strong{display:block;font-size:21px;font-weight:800;color:var(--ink);letter-spacing:-.02em;margin-bottom:5px}
+/* Detail */
+.crumbs{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.back-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:13px;font-weight:700;color:var(--muted)}
+.back-link:hover{color:var(--forest)}
+.detail-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:34px;align-items:center;margin-bottom:24px}
+.detail-copy h1{font-size:clamp(34px,4.3vw,52px);font-weight:800;letter-spacing:-.04em;line-height:1.06;margin:10px 0 14px}
+.detail-copy>p{color:var(--muted);font-size:15px;line-height:1.65;max-width:52ch}
+.tag-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.stat-strip{display:flex;flex-wrap:wrap;gap:0;margin-top:20px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{padding:0 18px;border-right:1px solid var(--line)}
+.stat:first-child{padding-left:0}
+.stat:last-child{border-right:0}
+.stat b{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em}
+.stat span{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.detail-photo{position:relative;border-radius:28px;overflow:hidden;min-height:420px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.detail-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo-note{position:absolute;left:16px;bottom:16px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:rgba(251,252,247,.93);backdrop-filter:blur(10px);font-size:12px;font-weight:700;color:var(--ink)}
+.photo-note i{width:8px;height:8px;border-radius:50%;background:#6d9c6e;display:block}
+.detail-body{display:grid;grid-template-columns:minmax(0,1.35fr) 360px;gap:20px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px}
+.panel.sticky{position:sticky;top:92px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.panel-head h2{font-size:21px;font-weight:800;letter-spacing:-.025em}
+.scale{display:inline-flex;background:var(--surface2);border-radius:11px;padding:3px;gap:2px}
+.scale button{border:0;background:transparent;border-radius:8px;min-height:30px;padding:0 10px;font-size:12px;font-weight:700;color:var(--muted)}
+.scale button.on{background:var(--forest);color:#fff}
+.subline{font-size:12px;color:var(--muted);margin:-6px 0 10px}
+.d-steps{list-style:none;margin:0;padding:0;counter-reset:ss}
+.d-steps li{counter-increment:ss;display:grid;grid-template-columns:38px minmax(0,1fr);gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.d-steps li:last-child{border-bottom:0;padding-bottom:2px}
+.d-steps li::before{content:counter(ss);width:34px;height:34px;border-radius:11px;background:var(--surface2);color:var(--forest);display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:500}
+.d-steps p{font-size:14px;line-height:1.7;color:#3e4a3f}
+.timer-tag{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:4px 9px;border-radius:8px;background:var(--amber-soft);color:#77602b;font-size:11.5px;font-weight:700}
+.timer-tag svg{width:13px;height:13px}
+.tip-box{margin-top:16px;padding:14px 16px;border-radius:15px;background:var(--surface2);font-size:13px;line-height:1.55;color:#4a564a}
+.tip-box b{color:var(--forest)}
+.d-ing{list-style:none;margin:0;padding:0}
+.d-ing li{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.45}
+.d-ing li:last-child{border-bottom:0}
+.d-ing i{width:6px;height:6px;border-radius:2px;background:var(--forest);margin-top:8px;flex:none}
+.d-ing b{font-weight:700}
+.mobile-cook-bar{display:none}
+
+/* Cook */
+.cook-page{min-height:100vh;background:linear-gradient(180deg,#e9eee1 0,#edf0e6 360px)}
+.cook-bar{position:sticky;top:0;z-index:50;background:rgba(251,252,247,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.cook-bar-in{width:min(1240px,calc(100% - 48px));margin:0 auto;display:flex;align-items:center;gap:14px;padding:12px 0}
+.cook-bar .back-link{flex:none;min-height:40px}
+.cook-bar-title{flex:1;min-width:0}
+.cook-bar-title strong{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cook-bar-title span{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cook-bar-progress{height:4px;background:var(--line)}
+.cook-bar-progress i{display:block;height:100%;background:var(--forest);transition:width .35s ease}
+.cook-shell{width:min(1240px,calc(100% - 48px));margin:0 auto;padding:26px 0 70px;display:grid;grid-template-columns:280px minmax(0,1fr) 176px;gap:18px;align-items:start}
+.cook-ing{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px;position:sticky;top:92px}
+.cook-ing h2{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.cook-ing .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.check-list{list-style:none;margin:12px 0 0;padding:0}
+.check-list label{display:flex;align-items:flex-start;gap:10px;padding:10px 1px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px;line-height:1.45;min-height:44px}
+.check-list li:last-child label{border-bottom:0}
+.check-list input{position:absolute;opacity:0;pointer-events:none}
+.cbox{width:20px;height:20px;border-radius:7px;border:1.5px solid var(--line2);background:#fff;display:grid;place-items:center;flex:none;margin-top:1px;transition:all .15s}
+.cbox svg{width:12px;height:12px;opacity:0;color:#fff}
+.check-list input:checked+.cbox{background:var(--forest);border-color:var(--forest)}
+.check-list input:checked+.cbox svg{opacity:1}
+.check-list input:checked~.txt{color:#99a196;text-decoration:line-through}
+.check-list input:focus-visible+.cbox{outline:3px solid rgba(33,74,53,.35);outline-offset:2px}
+.stage-card{background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:34px 36px 28px;box-shadow:var(--shadow)}
+.stage-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.stage-top .step-label{display:flex;align-items:center;gap:10px}
+.stage-top .num{width:44px;height:44px;border-radius:14px;background:var(--forest);color:var(--amber);display:grid;place-items:center;font-family:var(--mono);font-size:14px;font-weight:500}
+.stage-top .of{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.done-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9px;background:var(--amber-soft);color:#6b5727;font-size:12px;font-weight:700}
+.done-badge svg{width:13px;height:13px}
+.stage-text{font-size:clamp(25px,2.7vw,35px);line-height:1.34;font-weight:700;letter-spacing:-.025em;color:#1c281e;min-height:250px}
+.timer-row{margin-top:20px}
+.timer-pill{display:inline-flex;align-items:center;gap:9px;padding:7px 8px 7px 14px;border-radius:14px;background:var(--amber-soft);border:1px solid #eddaa6;color:#6b5727}
+.timer-pill svg{width:17px;height:17px}
+.timer-pill .time{font-family:var(--mono);font-size:15px;font-weight:500;min-width:52px;color:#2d2408}
+.timer-pill button{border:0;background:var(--forest);color:#fff;border-radius:10px;min-height:36px;padding:0 14px;font-size:12px;font-weight:700}
+.timer-pill button.alt{background:transparent;color:#6b5727;padding:0 6px}
+.timer-pill.done{background:#e2efdf;border-color:#c5dcc0;color:var(--forest)}
+.timer-pill.done .time{color:var(--forest)}
+.stage-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.stage-actions .left{display:flex;gap:8px}
+.stage-actions .btn-primary{min-width:220px;min-height:52px}
+.stage-hint{margin-top:16px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.stage-hint i{width:6px;height:6px;border-radius:50%;background:#71a172;display:block;flex:none}
+.step-rail{position:sticky;top:92px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px 14px}
+.step-rail h3{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 6px 8px}
+.step-rail button{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;border:0;background:transparent;border-radius:11px;padding:0 8px;font-size:12.5px;font-weight:700;color:var(--muted);text-align:left}
+.step-rail button:hover{background:var(--surface2);color:var(--ink)}
+.step-rail button .n{width:24px;height:24px;border-radius:8px;background:var(--surface2);display:grid;place-items:center;font-family:var(--mono);font-size:10px;flex:none}
+.step-rail button.done .n{background:var(--forest);color:#fff}
+.step-rail button.current{background:var(--amber-soft);color:#4f411d}
+.step-rail button.current .n{background:var(--amber);color:#332807}
+.step-rail .n svg{width:11px;height:11px}
+.mobile-ing-btn{display:none}
+.finish{max-width:680px;margin:16px auto 0;text-align:center;padding:60px 30px}
+.finish .ring{width:92px;height:92px;border-radius:28px;background:var(--forest);color:var(--amber);display:grid;place-items:center;margin:0 auto 22px}
+.finish .ring svg{width:40px;height:40px}
+.finish h2{font-size:clamp(34px,5vw,50px);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin-bottom:12px}
+.finish p{color:var(--muted);max-width:460px;margin:0 auto 24px}
+.finish .row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+/* Modal + toast */
+.modal-back{position:fixed;inset:0;z-index:200;background:rgba(18,28,21,.48);backdrop-filter:blur(5px);display:grid;place-items:center;padding:20px;animation:fade .2s ease}
+.modal{width:min(430px,100%);background:var(--surface);border-radius:26px;padding:30px;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);animation:pop .25s cubic-bezier(.2,.9,.3,1.1);position:relative}
+.modal-close{position:absolute;right:16px;top:16px;width:38px;height:38px;border-radius:12px;border:0;background:var(--surface2);display:grid;place-items:center}
+.modal h2{font-size:27px;font-weight:800;letter-spacing:-.03em;margin:10px 0 8px;line-height:1.12}
+.modal p{color:var(--muted);font-size:14px;line-height:1.6}
+.field{margin-top:15px}
+.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
+.field input{width:100%;height:48px;border-radius:13px;border:1px solid var(--line2);background:#fff;padding:0 14px;font-size:14px}
+.field input:focus{outline:none;border-color:var(--forest);box-shadow:0 0 0 3px rgba(33,74,53,.1)}
+.modal .btn{width:100%;margin-top:18px}
+.link-btn{border:0;background:none;width:100%;margin-top:10px;font-size:13px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:3px;min-height:40px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--forest);color:#fff;padding:12px 20px;border-radius:14px;font-size:13px;font-weight:700;z-index:300;opacity:0;pointer-events:none;transition:all .25s ease;box-shadow:0 14px 34px -12px rgba(23,57,42,.7)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+
+/* Responsive */
+@media (max-width:1180px){
+  .grid{grid-template-columns:1fr}
+  .rcard{grid-template-columns:220px minmax(0,1fr)}
+  .detail-head{grid-template-columns:1fr;gap:22px}
+  .detail-photo{min-height:380px;order:-1}
+  .detail-body{grid-template-columns:1fr}
+  .panel.sticky{position:static}
+}
+@media (max-width:1050px){
+  .cook-shell{grid-template-columns:260px minmax(0,1fr)}
+  .step-rail{grid-column:1/-1;position:static;display:flex;align-items:center;gap:5px;padding:10px;overflow-x:auto}
+  .step-rail h3{display:none}
+  .step-rail button{width:auto;flex:none;padding:0 10px;min-height:42px}
+  .step-rail button .lbl{display:none}
+}
+@media (max-width:860px){
+  .cook-shell{grid-template-columns:1fr}
+  .step-rail{grid-row:3}
+  .stage-card{grid-row:2}
+}
+@media (max-width:760px){
+  body{padding-bottom:76px}
+  body.cook-mode{padding-bottom:0}
+  .shell{display:block}
+  .sidebar{display:none}
+  .topbar{height:62px;padding:0 16px;background:rgba(237,240,230,.92)}
+  .mobile-brand{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800;letter-spacing:-.04em}
+  .mobile-brand .brand-mark{width:32px;height:32px;border-radius:11px}
+  .topbar-title{display:none}
+  .topbar-actions .btn{min-height:42px}
+  .mobile-user{display:none}
+  .page{width:calc(100% - 28px);padding:16px 0 16px}
+  .home-head{flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:18px}
+  .home-head h1{font-size:34px}
+  .home-head p{font-size:14px}
+  .search-row input{height:54px;padding-right:16px}
+  .search-row kbd{display:none}
+  .resume{border-radius:18px;gap:11px;padding:12px}
+  .resume .ic{width:40px;height:40px;border-radius:12px}
+  .resume-copy strong{font-size:15px}
+  .resume .btn{min-height:42px;padding:0 13px}
+  .pick{border-radius:18px;gap:11px;padding:9px 10px 10px 9px;margin:18px 0;flex-wrap:wrap}
+  .pick img{width:60px;height:60px;border-radius:12px}
+  .pick-copy strong{font-size:15.5px}
+  .pick-copy small{display:none}
+  .pick .btn{width:100%;min-height:44px;padding:0 14px}
+  .grid{gap:14px}
+  .rcard{grid-template-columns:124px minmax(0,1fr);min-height:210px;border-radius:20px}
+  .rcard-body{padding:14px 14px 14px}
+  .rcard-title{font-size:18px}
+  .rcard-short{font-size:12px;-webkit-line-clamp:2}
+  .rcard-tags{display:none}
+  .rcard-actions{padding-top:10px}
+  .rcard-actions .btn-primary{min-height:44px}
+  .rcard-actions .btn-ghost{min-height:44px;padding:0 11px}
+  .time-badge{font-size:9.5px;left:8px;top:8px;padding:4px 7px}
+  .fav-btn{right:8px;top:8px;width:34px;height:34px;border-radius:10px}
+  .detail-copy h1{font-size:36px}
+  .detail-photo{min-height:260px;border-radius:22px}
+  .detail-actions .btn{flex:1;min-height:50px}
+  .stat{padding:0 13px}
+  .panel{border-radius:20px;padding:20px}
+  .mobile-cook-bar{display:block;position:fixed;left:0;right:0;bottom:76px;z-index:70;padding:10px 14px;background:linear-gradient(180deg,transparent,rgba(237,240,230,.96) 42%);pointer-events:none}
+  .mobile-cook-bar .btn{width:100%;min-height:52px;pointer-events:auto}
+  .cook-bar-in{width:calc(100% - 28px);padding:10px 0;gap:8px}
+  .cook-bar-title strong{font-size:16px}
+  .cook-shell{width:calc(100% - 28px);padding:14px 0 34px;gap:12px}
+  .mobile-ing-btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0 16px;border-radius:16px;border:1px solid var(--line2);background:var(--surface);font-weight:700;font-size:13.5px}
+  .mobile-ing-btn span{display:flex;align-items:center;gap:8px}
+  .mobile-ing-btn svg{color:var(--forest)}
+  .cook-ing{display:none;position:static;border-radius:20px}
+  .cook-ing.open{display:block}
+  .stage-card{padding:22px 19px 20px;border-radius:22px}
+  .stage-text{font-size:25px;line-height:1.35;min-height:190px}
+  .stage-actions{flex-direction:column-reverse;align-items:stretch}
+  .stage-actions .left{display:grid;grid-template-columns:1fr 1fr}
+  .stage-actions .btn-primary{width:100%;min-height:52px}
+  .stage-actions .btn-ghost{min-height:48px}
+  .step-rail{grid-row:auto;justify-content:center}
+  .step-rail button{padding:0 8px}
+  .step-rail button .n{width:28px;height:28px;border-radius:9px;font-size:11px}
+  .finish{padding:44px 18px}
+  .mobile-nav{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:80;background:rgba(251,252,247,.96);backdrop-filter:blur(18px);border:1px solid var(--line2);border-radius:20px;box-shadow:0 18px 40px -14px rgba(30,50,35,.35);padding:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  .mobile-nav-in{display:flex;justify-content:space-around;gap:4px}
+  .mobile-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:14px;font-size:11px;font-weight:700;color:var(--muted)}
+  .mobile-nav a svg{width:20px;height:20px}
+  .mobile-nav a.active{background:var(--forest);color:#fff}
+  .mobile-nav a.active svg{color:var(--amber)}
+  body.cook-mode .mobile-nav{display:none}
+  .toast{bottom:88px;width:max-content;max-width:calc(100% - 28px);text-align:center}
+}
+@media (min-width:761px){.mobile-nav{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="data.js"></script>
+<script>
+const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+const I = {
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  users: svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'),
+  flame: svg('<path d="M12 22c4 0 7-2.7 7-6.5 0-3-2-5.2-3.6-7C14.2 7 13 5 13 2c-2.5 1.5-4 4-4 6.5 0 1 .2 2 .7 2.8C8 12 7 14 7 16c0 3.5 2.2 6 5 6Z"/>'),
+  chevL: svg('<path d="m15 18-6-6 6-6"/>'),
+  arrowR: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  heart: svg('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>'),
+  check: svg('<path d="M20 6 9 17l-5-5"/>'),
+  play: svg('<path d="M7 4.5v15l12-7.5-12-7.5Z" fill="currentColor" stroke="none"/>'),
+  x: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+  leaf: svg('<path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 16-9 0 11-4 16-9 16Z"/><path d="M4 21c3-6 8-9 12-10"/>'),
+  timer: svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/>'),
+  spark: svg('<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 16v4M17 18h4"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  book: svg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>'),
+  calendar: svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/>'),
+  user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+  list: svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+  chef: svg('<path d="M6 13.9A4.5 4.5 0 0 1 8.5 5a4 4 0 0 1 7 0A4.5 4.5 0 0 1 18 13.9V21H6v-7.1Z"/><path d="M6 17h12"/>'),
+  star: svg('<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9 2.9-6Z" fill="currentColor" stroke="none"/>'),
+};
+const $ = (s, el = document) => el.querySelector(s);
+const state = {
+  filter: 'All', query: '',
+  favorites: JSON.parse(localStorage.getItem('sage-favs') || '[]'),
+  signedIn: localStorage.getItem('sage-user') === '1',
+  scale: 1, timer: null, mobileIng: false, cook: null,
+};
+const filters = ['All', 'Under 30', 'Vegetarian', 'High protein', 'Baking', 'No cook'];
+const tagLabels = { All: 'All', 'Under 30': 'Under 30 min', Vegetarian: 'Vegetarian', 'High protein': 'High protein', Baking: 'Baking', 'No cook': 'No cook' };
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function route() { const h = location.hash.replace(/^#\/?/, ''); const [page, id] = h.split('/'); return { page: page || 'home', id: id || null }; }
+function go(path) { location.hash = '#/' + path.replace(/^\//, ''); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200); }
+function saveFavs() { localStorage.setItem('sage-favs', JSON.stringify(state.favorites)); }
+function toggleFav(ev, id) {
+  ev.preventDefault(); ev.stopPropagation();
+  state.favorites = state.favorites.includes(id) ? state.favorites.filter((x) => x !== id) : [...state.favorites, id];
+  saveFavs(); toast(state.favorites.includes(id) ? 'Saved to favourites' : 'Removed from favourites'); render();
+}
+function toggleSignIn() {
+  state.signedIn = !state.signedIn;
+  if (state.signedIn) localStorage.setItem('sage-user', '1'); else localStorage.removeItem('sage-user');
+  toast(state.signedIn ? 'Signed in as Ivan' : 'Signed out — still browsing as guest'); render();
+}
+function surpriseMe() {
+  const pool = filteredRecipes().length ? filteredRecipes() : RECIPES;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  toast(`Let’s make ${pick.title}`);
+  go('recipe/' + pick.id);
+}
+function openAuth(reason = 'general') {
+  const copy = {
+    plans: ['Meal plans live behind an account', 'Sign in to build a weekly plan and a shopping list. Browsing recipes and cooking never need an account.'],
+    add: ['Sign in to add a recipe', 'Adding and importing recipes is the only thing behind an account. Everything else works without one.'],
+    general: ['Welcome back', 'Sign in to sync favourites and plan meals. Or keep browsing as a guest — every recipe and cook mode stays open.'],
+  }[reason];
+  $('#modal-root').innerHTML = `<div class="modal-back" data-close="1"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <button class="modal-close" data-close="1" aria-label="Close">${I.x}</button>
+    <span class="eyebrow">${reason === 'plans' ? 'Meal planning' : 'Account'}</span>
+    <h2 id="m-title">${copy[0]}</h2><p>${copy[1]}</p>
+    <form id="auth-form"><div class="field"><label for="au">Username</label><input id="au" value="ivan" autocomplete="username"></div>
+    <div class="field"><label for="ap">Password</label><input id="ap" type="password" value="demo1234" autocomplete="current-password"></div>
+    <button class="btn btn-primary" type="submit">Sign in as Ivan</button></form>
+    <button class="link-btn" id="auth-guest">Not now — keep browsing as guest</button>
+  </div></div>`;
+  const close = () => ($('#modal-root').innerHTML = '');
+  $('#modal-root').addEventListener('click', (e) => { if (e.target.dataset.close) close(); });
+  $('#auth-guest').onclick = close;
+  $('#auth-form').onsubmit = (e) => {
+    e.preventDefault(); state.signedIn = true; localStorage.setItem('sage-user', '1'); close(); toast('Welcome back, Ivan');
+    if (reason === 'plans') go('plans'); else if (reason === 'add') go('add'); else render();
+  };
+  setTimeout(() => $('#au')?.focus(), 30);
+}
+function shellHTML(main) {
+  const { page } = route();
+  const nav = [
+    { href: '#/', label: 'Recipes', icon: I.book, active: ['home','recipe','favourites'].includes(page) },
+    { href: '#/cook', label: 'Cook', icon: I.flame, active: page === 'cook' },
+    { href: '#/favourites', label: 'Saved', icon: I.heart, active: page === 'favourites' },
+    { href: state.signedIn ? '#/add' : '#add', label: 'Add recipe', icon: I.plus, active: page === 'add', auth: state.signedIn ? null : 'add' },
+    { href: state.signedIn ? '#/plans' : '#plans', label: 'Meal plans', icon: I.calendar, active: page === 'plans', auth: state.signedIn ? null : 'plans' },
+  ];
+  const title = { home: 'Recipes', recipe: 'Recipes', cook: 'Cook mode', favourites: 'Saved', add: 'Add a recipe', plans: 'Meal plans' }[page] || 'Recipes';
+  const mobileItems = [
+    { href: '#/', label: 'Recipes', icon: I.book, active: ['home','recipe','favourites'].includes(page) },
+    { href: '#/cook', label: 'Cook', icon: I.flame, active: page === 'cook' },
+    state.signedIn
+      ? { href: '#/add', label: 'Add', icon: I.plus, active: page === 'add' }
+      : { href: '#signin', label: 'Sign in', icon: I.user, active: false, auth: 'general' },
+  ];
+  if (state.signedIn) mobileItems.push({ href: '#/plans', label: 'Plans', icon: I.calendar, active: page === 'plans' });
+  return `<div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#/" aria-label="Sage home"><span class="brand-mark">${I.leaf}</span>Sage</a>
+      <nav class="side-nav" aria-label="Primary">${nav.map((n) => `<a href="${n.href}" class="${n.active ? 'active' : ''}" ${n.auth ? `data-auth="${n.auth}"` : ''}>${n.icon}${n.label}</a>`).join('')}</nav>
+      <div class="side-foot">
+        ${state.signedIn
+          ? `<div class="guest-card"><div class="row"><span class="dot">IV</span><b>Signed in as Ivan</b></div><p>Favourites and plans are saved to your account. Recipes and cooking are always open.</p><button class="btn btn-ghost btn-sm" onclick="toggleSignIn()">Sign out</button></div>`
+          : `<div class="guest-card"><div class="row"><span class="dot">G</span><b>Browsing as guest</b></div><p>Recipes, favourites and cook mode are all open to you. Sign in only to add recipes or plan a week.</p><button class="btn btn-primary btn-sm" onclick="openAuth('general')">Sign in</button></div>`}
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <a class="mobile-brand" href="#/"><span class="brand-mark">${I.leaf}</span>Sage</a>
+        <div class="topbar-title"><i></i>${title}</div>
+        <div class="topbar-actions"><span class="mono mobile-user" style="color:var(--muted)">${state.signedIn ? 'Ivan' : 'Guest mode'}</span>${state.signedIn ? `<button class="btn btn-ghost btn-sm" onclick="toggleSignIn()">Sign out</button>` : `<button class="btn btn-primary btn-sm" onclick="openAuth('general')">Sign in</button>`}</div>
+      </header>
+      ${main}
+      <nav class="mobile-nav" aria-label="Mobile"><div class="mobile-nav-in">${mobileItems.map((it) => `<a href="${it.href}" class="${it.active ? 'active' : ''}" ${it.auth ? `data-auth="${it.auth}"` : ''}>${it.icon}<span>${it.label}</span></a>`).join('')}</div></nav>
+    </div>
+  </div>`;
+}
+function bindShell() {
+  document.querySelectorAll('[data-auth]').forEach((el) => el.addEventListener('click', (e) => {
+    e.preventDefault(); openAuth(el.dataset.auth);
+  }));
+}
+function filteredRecipes() {
+  const q = state.query.trim().toLowerCase();
+  return RECIPES.filter((r) => {
+    const inFilter = state.filter === 'All' || r.tags.includes(state.filter);
+    const inQuery = !q || [r.title, r.short, r.category, ...r.tags, ...r.ingredients.map((i) => i.name)].join(' ').toLowerCase().includes(q);
+    return inFilter && inQuery;
+  });
+}
+function progressInfo(r) {
+  const p = loadProgress(r.id); if (!p) return null;
+  const total = r.steps.length, done = (p.done || []).length;
+  const started = done > 0 || (p.step || 0) > 0 || (p.ings || []).length > 0;
+  if (!started) return null;
+  return { p, total, done, pct: Math.min(100, Math.round((done / total) * 100)), current: Math.min((p.step || 0) + 1, total) };
+}
+function cardHTML(r) {
+  const p = progressInfo(r), fav = state.favorites.includes(r.id);
+  return `<article class="rcard">
+    <a class="rcard-media" href="#/recipe/${r.id}" aria-label="View ${esc(r.title)}">
+      <img src="${r.cardImage}" alt="${esc(r.title)}" loading="lazy">
+      <span class="time-badge">${I.clock}${r.totalTime} min</span>
+    </a>
+    <div class="rcard-body">
+      <div class="rcard-top"><span class="rcard-cat">${esc(r.category)} · ${esc(r.difficulty)}</span><span style="display:flex;align-items:center;gap:5px"><span class="rating">${I.star}${r.rating}</span><button class="fav-btn ${fav ? 'on' : ''}" onclick="toggleFav(event,'${r.id}')" aria-label="${fav ? 'Remove from' : 'Save to'} favourites" aria-pressed="${fav}">${I.heart}</button></span></div>
+      <h3 class="rcard-title"><a href="#/recipe/${r.id}">${esc(r.title)}</a></h3>
+      <p class="rcard-short">${esc(r.short)}</p>
+      <div class="rcard-tags"><span class="tag">${I.users}Serves ${r.servings}</span>${r.tags.slice(0, 2).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+      ${p ? `<div class="card-progress"><span>${p.done >= p.total ? 'Completed' : `Step ${p.current}/${p.total}`}</span><span class="bar"><i style="width:${p.pct}%"></i></span></div>` : ''}
+      <div class="rcard-actions">
+        ${p && p.done >= p.total
+          ? `<a class="btn btn-primary" href="#/cook/${r.id}" onclick="restartCook(event,'${r.id}')">${I.play}Cook again</a>`
+          : `<a class="btn btn-primary" href="#/cook/${r.id}">${I.play}${p ? 'Resume cooking' : 'Cook'}</a>`}
+        <a class="btn btn-ghost" href="#/recipe/${r.id}">View</a>
+      </div>
+    </div>
+  </article>`;
+}
+function gridHTML(list) {
+  if (!list.length) return `<div class="empty"><strong>No recipes match that</strong>Try another ingredient or clear the filters to see all ${RECIPES.length} recipes.<div style="margin-top:18px"><button class="btn btn-primary btn-sm" onclick="resetFilters()">Clear search & filters</button></div></div>`;
+  return list.map(cardHTML).join('');
+}
+function resetFilters() { state.query = ''; state.filter = 'All'; render(); }
+function setFilter(f) { state.filter = f; render(); }
+function updateGrid() {
+  const list = filteredRecipes();
+  const grid = $('#recipe-grid'); if (grid) grid.innerHTML = gridHTML(list);
+  const c = $('#result-count'); if (c) c.textContent = `${list.length} ${list.length === 1 ? 'recipe' : 'recipes'}`;
+}
+function countFor(f) { return f === 'All' ? RECIPES.length : RECIPES.filter((r) => r.tags.includes(f)).length; }
+function homeHTML() {
+  const f = RECIPES.find((r) => r.featured), list = filteredRecipes();
+  const resume = RECIPES.map((r) => ({ r, p: progressInfo(r) })).filter((x) => x.p && x.p.done < x.p.total).sort((a, b) => b.p.p.updatedAt - a.p.p.updatedAt)[0];
+  return `<main class="page">
+    <div class="home-head">
+      <div><span class="eyebrow">Recipes · ${state.signedIn ? 'Signed in as Ivan' : 'Open to guests'}</span><h1>Good evening. What sounds good?</h1><p>${RECIPES.length} recipes, all open to you — no account needed. Search, pick a card and cook straight away.</p></div>
+      <button class="btn btn-ghost btn-lg" onclick="surpriseMe()">${I.spark}Surprise me</button>
+    </div>
+    <div class="search-row">${I.search}<input id="search" type="search" placeholder="Search by dish, ingredient or mood…" value="${esc(state.query)}" aria-label="Search recipes"><kbd>press /</kbd></div>
+    <div class="chips" role="group" aria-label="Filter recipes">${filters.map((x) => `<button class="chip ${state.filter === x ? 'active' : ''}" onclick="setFilter('${x}')" aria-pressed="${state.filter === x}">${tagLabels[x]}<span class="n">${countFor(x)}</span></button>`).join('')}</div>
+    ${resume ? `<section class="resume" aria-label="Continue cooking"><span class="ic">${I.flame}</span><div class="resume-copy"><strong>${esc(resume.r.title)}</strong><small>${resume.p.done} of ${resume.p.total} steps done · saved on this device</small><div class="bar"><i style="width:${resume.p.pct}%"></i></div></div><a class="btn btn-primary btn-sm" href="#/cook/${resume.r.id}">Resume ${resume.p.current}/${resume.p.total}</a></section>` : ''}
+    <section class="pick" aria-label="Suggested recipe">
+      <img src="${f.cardImage}" alt="">
+      <div class="pick-copy"><span class="eyebrow">No idea? Start here</span><strong>${esc(f.title)}</strong><small>${f.totalTime} min · ${esc(f.difficulty)} · serves ${f.servings} · ${f.rating} ★</small></div>
+      <a class="btn btn-amber btn-sm" href="#/cook/${f.id}">${I.play}Start cooking</a>
+    </section>
+    <section aria-labelledby="all-title">
+      <div class="sec-head"><h2 id="all-title">All recipes</h2><span class="count" id="result-count">${list.length} ${list.length === 1 ? 'recipe' : 'recipes'}</span></div>
+      <div class="grid" id="recipe-grid">${gridHTML(list)}</div>
+    </section>
+  </main>`;
+}
+function setScale(s) { state.scale = s; render(); }
+function detailHTML(r) {
+  const p = progressInfo(r), fav = state.favorites.includes(r.id);
+  return `<main class="page">
+    <div class="crumbs"><a class="back-link" href="#/">${I.chevL}All recipes</a><button class="btn btn-ghost btn-sm" onclick="toggleFav(event,'${r.id}')">${I.heart}${fav ? 'Saved' : 'Save'}</button></div>
+    <section class="detail-head">
+      <div class="detail-copy">
+        <span class="eyebrow">${esc(r.category)} · ${r.rating} ★ from ${r.reviews} cooks</span>
+        <h1>${esc(r.title)}</h1>
+        <p>${esc(r.description)}</p>
+        <div class="tag-row">${r.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+        <div class="stat-strip">
+          <div class="stat"><b>${r.totalTime} min</b><span>Total</span></div>
+          <div class="stat"><b>${esc(r.difficulty)}</b><span>Level</span></div>
+          <div class="stat"><b>${r.servings}</b><span>Serves</span></div>
+          <div class="stat"><b>${r.calories}</b><span>Kcal</span></div>
+        </div>
+        <div class="detail-actions"><a class="btn btn-primary btn-lg" href="#/cook/${r.id}">${I.play}${p ? 'Resume cooking' : 'Start cooking'}</a><a class="btn btn-ghost btn-lg" href="#ingredients">Ingredients</a></div>
+      </div>
+      <div class="detail-photo"><img src="${r.image}" alt="${esc(r.title)}"><div class="photo-note"><i></i>${p ? `You’re on step ${p.current} of ${p.total}` : 'Cooking progress saves automatically'}</div></div>
+    </section>
+    <div class="detail-body">
+      <section class="panel">
+        <div class="panel-head"><h2>Method</h2><span class="tag">${I.clock}${r.steps.length} steps · ${r.prep} min prep</span></div>
+        <ol class="d-steps">${r.steps.map((s) => `<li><div><p>${esc(s.text)}</p>${s.timer ? `<span class="timer-tag">${I.timer}${s.timer} min timer in cook mode</span>` : ''}</div></li>`).join('')}</ol>
+        <div class="tip-box"><b>Good to know:</b> ${esc(r.tip)}</div>
+      </section>
+      <aside class="panel sticky" id="ingredients">
+        <div class="panel-head"><h2>Ingredients</h2><div class="scale" role="group" aria-label="Scale ingredients">${[0.5, 1, 2].map((s) => `<button class="${state.scale === s ? 'on' : ''}" onclick="setScale(${s})" aria-pressed="${state.scale === s}">${s}x</button>`).join('')}</div></div>
+        <p class="subline">Makes ${formatAmount(r.servings * state.scale)} serving${r.servings * state.scale === 1 ? '' : 's'}</p>
+        <ul class="d-ing">${r.ingredients.map((ing) => {
+          const line = ingredientLine(ing, state.scale);
+          const m = line.match(/^([\d./]+(?:\s*x\s*[\d]+g)?\s*(?:g|kg|ml|tbsp|tsp|pinch|handful|x 400g tins?|x 400g tin|small bunch|thick slices?)?)\s+(.*)$/i);
+          return `<li><i></i><span>${m ? `<b>${esc(m[1])}</b> ${esc(m[2])}` : esc(line)}</span></li>`;
+        }).join('')}</ul>
+      </aside>
+    </div>
+  </main>
+  <div class="mobile-cook-bar"><a class="btn btn-primary btn-lg" href="#/cook/${r.id}">${I.play}${p ? 'Resume cooking' : 'Start cooking'}</a></div>`;
+}
+let timer = null;
+function clearTimer() { if (timer?.handle) clearInterval(timer.handle); timer = null; }
+function syncTimer(r) {
+  if (!state.cook || state.cook.finished) { clearTimer(); return; }
+  const s = r.steps[state.cook.step];
+  if (!s || !s.timer) { clearTimer(); return; }
+  if (!timer || timer.step !== state.cook.step) { clearTimer(); timer = { step: state.cook.step, remaining: s.timer * 60, running: false, handle: null }; }
+}
+function fmtTime(sec) { return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
+function updateTimerUI() {
+  if (!timer) return;
+  const t = $('#timer-text'); if (t) t.textContent = fmtTime(timer.remaining);
+  const b = $('#timer-btn'); if (b) b.textContent = timer.remaining === 0 ? 'Restart' : timer.running ? 'Pause' : 'Start';
+  $('.timer-pill')?.classList.toggle('done', timer.remaining === 0);
+}
+function toggleTimer() {
+  if (!timer) return;
+  if (timer.running) { clearInterval(timer.handle); timer.running = false; timer.handle = null; }
+  else {
+    if (timer.remaining <= 0) timer.remaining = (getRecipe(state.cook.id).steps[timer.step].timer || 0) * 60;
+    timer.running = true;
+    timer.handle = setInterval(() => {
+      if (!timer) return;
+      timer.remaining = Math.max(0, timer.remaining - 1); updateTimerUI();
+      if (timer.remaining === 0) { clearInterval(timer.handle); timer.running = false; timer.handle = null; toast('Timer finished — check your step'); updateTimerUI(); }
+    }, 1000);
+  }
+  updateTimerUI();
+}
+function resetTimer() { clearTimer(); syncTimer(getRecipe(state.cook.id)); render(); }
+function ensureCook(r) {
+  if (!state.cook || state.cook.id !== r.id) {
+    const p = loadProgress(r.id) || {};
+    state.cook = { id: r.id, step: Math.min(p.step || 0, r.steps.length - 1), done: p.done || [], ings: p.ings || [], finished: !!p.finished };
+    state.mobileIng = false; clearTimer();
+  }
+  syncTimer(r);
+}
+function saveCook() { if (state.cook) saveProgress(state.cook.id, { step: state.cook.step, done: state.cook.done, ings: state.cook.ings, finished: state.cook.finished }); }
+function restartCook(ev, id) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  clearProgress(id); state.cook = null; clearTimer();
+  if (route().page === 'cook' && route().id) render(); else go('cook/' + id);
+}
+function toggleCookIng(ev, idx) {
+  const set = new Set(state.cook.ings); if (ev.target.checked) set.add(idx); else set.delete(idx);
+  state.cook.ings = [...set]; saveCook(); render();
+}
+function goStep(i) {
+  const c = state.cook; if (!c || i < 0) return;
+  const r = getRecipe(c.id); if (i >= r.steps.length || i === c.step) return;
+  c.step = i; saveCook(); clearTimer(); render();
+}
+function completeStep() {
+  const c = state.cook, r = getRecipe(c.id), total = r.steps.length, done = new Set(c.done);
+  done.add(c.step); c.done = [...done];
+  if (done.size >= total) { c.finished = true; saveCook(); clearTimer(); render(); return; }
+  let next = c.step + 1; while (next < total && done.has(next)) next++;
+  if (next >= total) next = r.steps.findIndex((_, i) => !done.has(i));
+  c.step = next; saveCook(); clearTimer(); render();
+}
+function nextFromDone() {
+  const c = state.cook, r = getRecipe(c.id), done = new Set(c.done);
+  if (done.size >= r.steps.length) { c.finished = true; saveCook(); clearTimer(); render(); return; }
+  let next = c.step + 1; while (next < r.steps.length && done.has(next)) next++;
+  if (next >= r.steps.length) next = r.steps.findIndex((_, i) => !done.has(i));
+  c.step = next; saveCook(); clearTimer(); render();
+}
+function undoStep() { const c = state.cook; c.done = c.done.filter((x) => x !== c.step); c.finished = false; saveCook(); render(); }
+function toggleMobileIng() { state.mobileIng = !state.mobileIng; render(); }
+function cookHTML(r) {
+  ensureCook(r);
+  const c = state.cook;
+  if (c.finished) return `<main class="cook-page"><div class="stage-card finish">
+    <div class="ring">${I.chef}</div><span class="eyebrow">All ${r.steps.length} steps complete</span>
+    <h2 style="margin-top:10px">Lovely. Dinner is ready.</h2>
+    <p>You cooked <strong>${esc(r.title)}</strong> from start to finish. Progress is cleared so you can make it again whenever you like.</p>
+    <div class="row"><a class="btn btn-primary btn-lg" href="#/">Back to recipes</a><button class="btn btn-ghost btn-lg" onclick="restartCook(event,'${r.id}')">Cook it again</button></div>
+  </div></main>`;
+  const total = r.steps.length, step = r.steps[c.step], isDone = c.done.includes(c.step), doneCount = c.done.length, ingsChecked = c.ings.length, pct = Math.round((doneCount / total) * 100);
+  return `<main class="cook-page">
+    <div class="cook-bar"><div class="cook-bar-in">
+      <a class="back-link" href="#/recipe/${r.id}" aria-label="Back to recipe">${I.chevL}Recipe</a>
+      <div class="cook-bar-title"><strong>${esc(r.title)}</strong><span>Step ${c.step + 1} of ${total} · ${doneCount} done · autosaved</span></div>
+      <button class="btn btn-ghost btn-sm" onclick="restartCook(event,'${r.id}')">Start over</button>
+    </div><div class="cook-bar-progress" aria-hidden="true"><i style="width:${pct}%"></i></div></div>
+    <div class="cook-shell">
+      <button class="mobile-ing-btn" onclick="toggleMobileIng()" aria-expanded="${state.mobileIng}"><span>${I.list}Ingredients · ${ingsChecked}/${r.ingredients.length} checked</span><span>${state.mobileIng ? 'Hide' : 'Show'}</span></button>
+      <aside class="cook-ing ${state.mobileIng ? 'open' : ''}" aria-label="Ingredients">
+        <h2>Ingredients</h2><div class="sub">${ingsChecked} of ${r.ingredients.length} checked</div>
+        <ul class="check-list">${r.ingredients.map((ing, i) => `<li><label><input type="checkbox" ${c.ings.includes(i) ? 'checked' : ''} onchange="toggleCookIng(event,${i})"><span class="cbox">${I.check}</span><span class="txt">${esc(ingredientLine(ing, 1))}</span></label></li>`).join('')}</ul>
+      </aside>
+      <section class="stage-card" aria-label="Cooking step">
+        <div class="stage-top"><div class="step-label"><span class="num">${String(c.step + 1).padStart(2, '0')}</span><span class="of">Step ${c.step + 1} of ${total}</span></div>${isDone ? `<span class="done-badge">${I.check}Done</span>` : ''}</div>
+        <div class="stage-text">${esc(step.text)}</div>
+        ${step.timer ? `<div class="timer-row"><div class="timer-pill"><span>${I.timer}</span><span class="time" id="timer-text">${fmtTime(timer ? timer.remaining : step.timer * 60)}</span><button id="timer-btn" onclick="toggleTimer()">${timer?.running ? 'Pause' : (timer?.remaining === 0 ? 'Restart' : 'Start')}</button><button class="alt" onclick="resetTimer()" title="Reset timer" aria-label="Reset timer">↺</button></div></div>` : ''}
+        <div class="stage-actions">
+          <div class="left"><button class="btn btn-ghost" onclick="goStep(${c.step - 1})" ${c.step === 0 ? 'disabled style="opacity:.35;cursor:not-allowed"' : ''}>${I.chevL}Back</button>${isDone ? `<button class="btn btn-ghost" onclick="undoStep()">Undo</button>` : ''}</div>
+          ${isDone
+            ? `<button class="btn btn-primary" onclick="nextFromDone()">${c.step === total - 1 ? 'Finish cooking' : 'Next step'}${I.arrowR}</button>`
+            : `<button class="btn btn-primary" onclick="completeStep()">${c.step === total - 1 ? 'Complete & finish' : 'Done — next step'}${I.arrowR}</button>`}
+        </div>
+        <div class="stage-hint"><i></i>${c.step < total - 1 ? `Up next: ${esc(r.steps[c.step + 1].text.slice(0, 74))}…` : 'Last step — almost there.'}</div>
+      </section>
+      <aside class="step-rail" aria-label="All steps"><h3>Steps</h3>${r.steps.map((_, i) => `<button class="${i === c.step ? 'current' : ''} ${c.done.includes(i) ? 'done' : ''}" onclick="goStep(${i})" aria-label="Step ${i + 1}${c.done.includes(i) ? ', done' : ''}" ${i === c.step ? 'aria-current="step"' : ''}><span class="n">${c.done.includes(i) && i !== c.step ? I.check : i + 1}</span><span class="lbl">${i === c.step ? 'Now' : c.done.includes(i) ? 'Done' : `Step ${i + 1}`}</span></button>`).join('')}</aside>
+    </div>
+  </main>`;
+}
+function cookIndexHTML() {
+  const rows = RECIPES.map((r) => ({ r, p: progressInfo(r) })).filter((x) => x.p);
+  return `<main class="page">
+    <div class="home-head"><div><span class="eyebrow">Cook mode</span><h1>Pick up where you left off.</h1><p>Every step and ticked ingredient saves to this device. Close the tab and come back later — your place will be waiting.</p></div><a class="btn btn-ghost btn-lg" href="#/">${I.book}Browse recipes</a></div>
+    ${rows.length ? `<div class="grid" style="margin-bottom:28px">${rows.map(({ r, p }) => `<article class="rcard"><div class="rcard-body" style="padding:20px 22px">
+      <span class="rcard-cat">${p.done >= p.total ? 'Completed' : `Step ${p.current} of ${p.total}`}</span><h3 class="rcard-title" style="margin-top:6px"><a href="#/recipe/${r.id}">${esc(r.title)}</a></h3><p class="rcard-short">${esc(r.short)}</p>
+      <div class="card-progress"><span>${p.done}/${p.total} steps done</span><span class="bar"><i style="width:${p.pct}%"></i></span></div>
+      <div class="rcard-actions" style="margin-top:16px">${p.done >= p.total ? `<a class="btn btn-primary" href="#/cook/${r.id}" onclick="restartCook(event,'${r.id}')">${I.play}Cook it again</a>` : `<a class="btn btn-primary" href="#/cook/${r.id}">${I.play}Resume cooking</a>`}<a class="btn btn-ghost" href="#/recipe/${r.id}">Recipe</a></div>
+    </div></article>`).join('')}</div>` : `<div class="empty" style="margin-bottom:28px"><strong>Nothing cooking just yet</strong>Start cooking any recipe and it will show up here, ready to resume in one tap.<div style="margin-top:18px"><a class="btn btn-primary" href="#/">Browse recipes</a></div></div>`}
+    <div class="sec-head"><h2>Or start something new</h2><span class="count">Straight to step-by-step</span></div>
+    <div class="grid">${RECIPES.slice(0, 3).map(cardHTML).join('')}</div>
+  </main>`;
+}
+function favouritesHTML() {
+  const list = RECIPES.filter((r) => state.favorites.includes(r.id));
+  return `<main class="page"><div class="home-head"><div><span class="eyebrow">Saved on this device</span><h1>Recipes you’ve saved.</h1><p>Tap the heart on any card to keep it here. Saved recipes survive a refresh on this device.</p></div></div>
+    <div class="grid">${list.length ? list.map(cardHTML).join('') : `<div class="empty"><strong>No favourites yet</strong>Tap the heart on any recipe card and it will wait for you here.<div style="margin-top:18px"><a class="btn btn-primary" href="#/">Find something to cook</a></div></div>`}</div></main>`;
+}
+function addHTML() {
+  if (!state.signedIn) return `<main class="page"><div class="empty" style="margin-top:20px"><strong>Adding recipes is account-only</strong>Browsing and cooking never are. Sign in if you’d like to add your own.<div style="margin-top:18px"><button class="btn btn-primary" onclick="openAuth('add')">Sign in</button></div></div></main>`;
+  return `<main class="page"><a class="back-link" href="#/">${I.chevL}Back to recipes</a>
+    <div class="home-head" style="margin-top:14px"><div><span class="eyebrow">One clear entry point</span><h1>Add a recipe.</h1><p>Write it from scratch or pull it in from a link — both start here, side by side.</p></div></div>
+    <div class="grid">
+      <article class="panel"><div style="width:46px;height:46px;border-radius:14px;background:var(--surface2);color:var(--forest);display:grid;place-items:center">${I.book}</div><h2 style="font-size:24px;font-weight:800;letter-spacing:-.025em;margin-top:16px">Write it out</h2><p style="color:var(--muted);margin-top:7px;font-size:14px;line-height:1.6">Ingredients, steps, timings and a photo in a calm guided form.</p><button class="btn btn-primary" style="margin-top:20px" onclick="toast('Form flow is outside this visual prototype')">Create manually</button></article>
+      <article class="panel"><div style="width:46px;height:46px;border-radius:14px;background:var(--amber-soft);color:#7a6326;display:grid;place-items:center">${I.spark}</div><h2 style="font-size:24px;font-weight:800;letter-spacing:-.025em;margin-top:16px">Import from a link</h2><p style="color:var(--muted);margin-top:7px;font-size:14px;line-height:1.6">Paste a URL from a food blog or social post, then tidy up what was pulled in.</p><button class="btn btn-ghost" style="margin-top:20px" onclick="toast('Import flow is outside this visual prototype')">Paste a link</button></article>
+    </div></main>`;
+}
+function plansHTML() {
+  if (!state.signedIn) return `<main class="page"><div class="empty" style="margin-top:20px"><strong>Meal plans come with a free account</strong>It’s the only area that needs sign-in. Recipes and cook mode stay open to everyone.<div style="margin-top:18px"><button class="btn btn-primary" onclick="openAuth('plans')">Sign in to plan</button></div></div></main>`;
+  const week = [['Mon', 0], ['Tue', 1], ['Wed', 3], ['Thu', 4]];
+  return `<main class="page"><div class="home-head"><div><span class="eyebrow">Meal plans · kept secondary</span><h1>This week, sorted.</h1><p>Four dinners and one shopping list. You never have to come here to browse or cook — it’s simply here when you want it.</p></div></div>
+    <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px">${week.map(([d, i]) => { const r = RECIPES[i]; return `<a class="panel" href="#/recipe/${r.id}" style="padding:12px"><div style="border-radius:14px;overflow:hidden;aspect-ratio:4/3"><img src="${r.cardImage}" alt="${esc(r.title)}" style="width:100%;height:100%;object-fit:cover"></div><span class="rcard-cat" style="display:block;margin-top:11px">${d}</span><strong style="display:block;font-size:15px;line-height:1.25;margin-top:3px;letter-spacing:-.01em">${esc(r.title)}</strong></a>`; }).join('')}</div>
+    <div class="panel" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><h2 style="font-size:21px;font-weight:800;letter-spacing:-.025em">Shopping for all four dinners</h2><p style="color:var(--muted);font-size:13.5px;margin-top:4px">28 ingredients, grouped by aisle.</p></div><button class="btn btn-primary" onclick="toast('Shopping list preview — 28 items across 6 aisles')">View shopping list ${I.arrowR}</button></div>
+  </main>`;
+}
+function notFoundHTML() { return `<main class="page"><div class="empty" style="margin-top:20px"><strong>That recipe wandered off</strong>It may have been removed, or the link is a little off.<div style="margin-top:18px"><a class="btn btn-primary" href="#/">Back to recipes</a></div></div></main>`; }
+function render() {
+  const { page, id } = route();
+  const sameRoute = render._key === location.hash; render._key = location.hash;
+  let main = '';
+  const inCook = page === 'cook' && !!id;
+  document.body.classList.toggle('cook-mode', inCook);
+  if (page === 'home') main = homeHTML();
+  else if (page === 'recipe') { const r = getRecipe(id); main = r ? detailHTML(r) : notFoundHTML(); }
+  else if (inCook) { const r = getRecipe(id); if (r) main = cookHTML(r); else { clearTimer(); main = notFoundHTML(); } }
+  else if (page === 'cook') { clearTimer(); main = cookIndexHTML(); }
+  else if (page === 'favourites') main = favouritesHTML();
+  else if (page === 'add') main = addHTML();
+  else if (page === 'plans') main = plansHTML();
+  else main = notFoundHTML();
+  $('#app').innerHTML = inCook ? main : shellHTML(main);
+  bindShell();
+  if (page === 'home') {
+    const input = $('#search');
+    input?.addEventListener('input', (e) => { state.query = e.target.value; updateGrid(); });
+    if (input && state.query) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  }
+  if (!sameRoute) window.scrollTo({ top: 0, behavior: 'instant' });
+}
+window.addEventListener('hashchange', () => { if (route().page !== 'cook') clearTimer(); render(); });
+window.addEventListener('keydown', (e) => {
+  if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('#search')?.focus(); }
+  if (e.key === 'Escape') $('#modal-root').innerHTML = '';
+});
+render();
+</script>
+</body>
+</html>

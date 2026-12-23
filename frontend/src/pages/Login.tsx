@@ -1,9 +1,7 @@
 import * as React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Button } from '../components/ui/Button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
-import { Input } from '../components/ui/Input';
+import { Icon } from '../components/hearth/Icon';
 
 export default function Login() {
   const [isLogin, setIsLogin] = React.useState(true);
@@ -12,127 +10,154 @@ export default function Login() {
   const [password, setPassword] = React.useState('');
   const [confirmPassword, setConfirmPassword] = React.useState('');
   const [error, setError] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
   const { login, register, loginAsGuest } = useAuth();
   const navigate = useNavigate();
 
   const getErrorMessage = (err: unknown): string => {
     if (typeof err === 'string') return err;
-    if (err && typeof err === 'object') {
-      const anyErr = err as { response?: { data?: { detail?: unknown } } };
-      const detail = anyErr.response?.data?.detail;
-      if (typeof detail === 'string') return detail;
-    }
-    return 'An error occurred';
+    const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+    return typeof detail === 'string' ? detail : 'An error occurred';
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
+    if (!isLogin && password !== confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+    setBusy(true);
     try {
-      if (isLogin) {
-        await login(username, password);
-      } else {
-        // Validate password confirmation
-        if (password !== confirmPassword) {
-          setError('Passwords do not match');
-          return;
-        }
-        await register(username, email, password);
-      }
-      navigate('/');
-    } catch (err: unknown) {
+      if (isLogin) await login(username, password);
+      else await register(username, email, password);
+      navigate('/recipes');
+    } catch (err) {
       setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <div className="min-h-full bg-bg">
-      <div className="container-page flex min-h-full items-center justify-center py-10">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>{isLogin ? 'Welcome back' : 'Create account'}</CardTitle>
-            <CardDescription>{isLogin ? 'Sign in to continue.' : 'Create an account to save and plan.'}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+    <div className="h-login-page">
+      <div className="h-wrap">
+        <div className="h-login-top">
+          <Link to="/recipes" className="h-brand">
+            <span className="h-brand-mark">
+              <Icon name="chef" />
+            </span>
+            Hearth
+          </Link>
+          <Link to="/recipes" className="h-btn h-btn-ghost h-btn-sm">
+            Back to recipes
+          </Link>
+        </div>
+
+        <div className="h-login-card">
+          <div className="h-login-art">
+            <img src="/images/fallback-cover.svg" alt="" />
+            <div className="h-login-quote">
+              <span className="h-eyebrow">A place at the table</span>
+              <p>Good food starts with a good recipe.</p>
+            </div>
+          </div>
+
+          <div className="h-login-form">
+            <span className="h-eyebrow">{isLogin ? 'Welcome back' : 'Join the kitchen'}</span>
+            <h1>{isLogin ? 'Sign in to Hearth' : 'Create your account'}</h1>
+            <p>
+              {isLogin
+                ? 'Pick up your saved recipes and meal plans. Browsing and cooking stay open to guests.'
+                : 'Save favourites, plan meals and add your own recipes. It only takes a moment.'}
+            </p>
+
             {error && (
-              <div className="rounded-lg border border-border bg-surface px-4 py-3 text-sm">
-                <div className="font-medium">Sign in failed</div>
-                <div className="text-muted">{error}</div>
+              <div className="h-error-box" role="alert" style={{ marginTop: 16 }}>
+                <strong>{isLogin ? 'Sign in failed' : 'Could not create account'}</strong>
+                <div>{error}</div>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <div>
-                <div className="text-sm font-medium">Username</div>
-                <div className="mt-2">
-                  <Input value={username} onChange={(e) => setUsername(e.target.value)} required />
-                </div>
+            <form className="h-login-fields" onSubmit={handleSubmit}>
+              <div className="h-field">
+                <label htmlFor="login-username">Username</label>
+                <input
+                  id="login-username"
+                  className="h-input"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Enter your username"
+                  autoComplete="username"
+                  required
+                />
               </div>
-
               {!isLogin && (
-                <div>
-                  <div className="text-sm font-medium">Email</div>
-                  <div className="mt-2">
-                    <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                  </div>
+                <div className="h-field">
+                  <label htmlFor="login-email">Email</label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    className="h-input"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email"
+                    autoComplete="email"
+                    required
+                  />
                 </div>
               )}
-
-              <div>
-                <div className="text-sm font-medium">Password</div>
-                <div className="mt-2">
-                  <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-                </div>
+              <div className="h-field">
+                <label htmlFor="login-password">Password</label>
+                <input
+                  id="login-password"
+                  type="password"
+                  className="h-input"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  autoComplete={isLogin ? 'current-password' : 'new-password'}
+                  required
+                />
               </div>
-
               {!isLogin && (
-                <div>
-                  <div className="text-sm font-medium">Confirm password</div>
-                  <div className="mt-2">
-                    <Input
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      required
-                    />
-                  </div>
+                <div className="h-field">
+                  <label htmlFor="login-confirm">Confirm password</label>
+                  <input
+                    id="login-confirm"
+                    type="password"
+                    className="h-input"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm your password"
+                    autoComplete="new-password"
+                    required
+                  />
                 </div>
               )}
-
-              <Button type="submit" variant="primary" className="w-full">
-                {isLogin ? 'Sign in' : 'Create account'}
-              </Button>
+              <button type="submit" className="h-btn h-btn-primary h-btn-lg" disabled={busy}>
+                {busy ? 'One moment…' : isLogin ? 'Sign in' : 'Create account'}
+              </button>
             </form>
 
-            {isLogin && (
-              <div className="pt-2">
-                <div className="flex items-center gap-3 text-xs text-muted">
-                  <div className="h-px flex-1 bg-border" />
-                  <span>or</span>
-                  <div className="h-px flex-1 bg-border" />
-                </div>
-                <div className="mt-3">
-                  <Button
-                    variant="secondary"
-                    className="w-full"
-                    onClick={() => {
-                      loginAsGuest();
-                      navigate('/');
-                    }}
-                  >
-                    Continue as guest
-                  </Button>
-                  <div className="mt-2 text-center text-xs text-muted">Browse public recipes without an account.</div>
-                </div>
-              </div>
-            )}
+            <div className="h-login-divider">or</div>
+            <button
+              type="button"
+              className="h-btn h-btn-ghost"
+              style={{ width: '100%' }}
+              onClick={() => {
+                loginAsGuest();
+                navigate('/recipes');
+              }}
+            >
+              Continue as guest
+            </button>
+            <p className="h-login-guest-note">Browse public recipes and use cook mode without an account.</p>
 
-            <div className="text-center text-sm text-muted">
+            <div className="h-auth-switch" style={{ marginTop: 18 }}>
               {isLogin ? "Don't have an account? " : 'Already have an account? '}
               <button
                 type="button"
-                className="font-medium text-primary underline underline-offset-4"
                 onClick={() => {
                   setIsLogin(!isLogin);
                   setError('');
@@ -143,8 +168,8 @@ export default function Login() {
                 {isLogin ? 'Register' : 'Login'}
               </button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   );

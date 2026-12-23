@@ -45,6 +45,27 @@ Or with coverage:
 pytest --cov=app --cov-report=term-missing
 ```
 
+## Database migrations & test data
+
+- Additive schema changes (recipe `difficulty` / `calories`) are applied automatically at startup by `app/migrations.py`. Before altering an existing SQLite database, a timestamped snapshot is written next to it (`<name>.backup-<UTC>.db`). Existing rows are never dropped or rewritten.
+- New tables (`recipe_favorites`) are created with `Base.metadata.create_all`.
+- For a test/dev environment, seed the Hearth demo recipes with local cover images:
+
+```bash
+cd backend
+source venv/bin/activate
+python scripts/seed_demo.py            # downloads cover images into uploads/
+# python scripts/seed_demo.py --no-images   # keep remote image URLs
+```
+
+The seed script is idempotent: recipes are matched by title + owner and updated in place; all other recipes and users are left untouched.
+
+## API additions for Hearth
+
+- `GET /api/recipes` supports `search` (title, description, tags and ingredients), `tag`, `max_total_time`, and `favorites_only`.
+- Recipe responses include `difficulty`, `calories`, `rating_average`, `rating_count` and `is_favorited`.
+- `GET /api/favorites`, `POST /api/favorites/{recipe_id}`, `DELETE /api/favorites/{recipe_id}` manage the signed-in user's saved recipes.
+
 ## Project Structure
 
 - `app/main.py` - FastAPI application entry point

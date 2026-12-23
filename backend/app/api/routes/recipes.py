@@ -1,11 +1,12 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import or_, func, cast, String
 from app.database import get_db
 from app.api.dependencies import get_current_user, get_current_admin_user, get_current_user_optional
 from app.models.user import User
 from app.models.recipe import Recipe, RecipeTag
+from app.models.favorite import Favorite
 from app.schemas.recipe import (
     RecipeCreate,
     RecipeUpdate,
@@ -15,6 +16,7 @@ from app.schemas.recipe import (
     Ingredient,
 )
 from app.services.image_service import save_uploaded_image, save_image_from_url
+from app.services.recipe_service import serialize_recipe, serialize_recipes, get_rating_stats, get_favorite_ids
 from app.services.recipe_extractor import (
     extract_recipe_from_url,
     extract_recipe_preview_from_url,
@@ -29,63 +31,65 @@ def get_recipes(
     skip: int = 0,
     limit: int = 100,
     search: Optional[str] = None,
+    tag: Optional[str] = None,
+    max_total_time: Optional[int] = Query(None, ge=1),
+    favorites_only: bool = False,
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
-    """Get all recipes (with optional search). Private recipes are only visible to their creators. Guests can only see public recipes."""
+    """Get recipes with optional search and filters. Guests see public recipes only."""
     query = db.query(Recipe)
-    
-    # Filter out private recipes that don't belong to the current user
-    # If no user (guest), only show public recipes
+
+    # Private recipes are visible only to their creator.
     if current_user:
         query = query.filter(
             or_(
-                Recipe.is_private == False,
+                Recipe.is_private == False,  # noqa: E712
                 Recipe.created_by == current_user.id
             )
         )
     else:
-        # Guest mode: only public recipes
-        query = query.filter(Recipe.is_private == False)
-    
-    if search:
-        # Search in title, description, and tags
-        # Use a subquery to find recipe IDs that match tags
+        query = query.filter(Recipe.is_private == False)  # noqa: E712
+
+    if favorites_only:
+        if not current_user:
+            return []
+        query = query.join(Favorite, Favorite.recipe_id == Recipe.id).filter(
+            Favorite.user_id == current_user.id
+        )
+
+    if search and search.strip():
+        term = search.strip()
+        like = f"%{term}%"
+        # Search title, description, tags and ingredient names/units.
         tag_matching_recipe_ids = db.query(RecipeTag.recipe_id).filter(
-            RecipeTag.tag.ilike(f"%{search}%")
+            RecipeTag.tag.ilike(like)
         ).distinct()
-        
         query = query.filter(
             or_(
-                Recipe.title.ilike(f"%{search}%"),
-                Recipe.description.ilike(f"%{search}%"),
-                Recipe.id.in_(tag_matching_recipe_ids)
+                Recipe.title.ilike(like),
+                Recipe.description.ilike(like),
+                Recipe.id.in_(tag_matching_recipe_ids),
+                cast(Recipe.ingredients, String).ilike(like),
             )
         )
-    
+
+    if tag and tag.strip():
+        query = query.filter(
+            Recipe.tags.any(func.lower(RecipeTag.tag) == tag.strip().lower())
+        )
+
+    if max_total_time is not None:
+        total_time = func.coalesce(Recipe.prep_time_minutes, 0) + func.coalesce(
+            Recipe.cook_time_minutes, 0
+        )
+        query = query.filter(
+            or_(Recipe.prep_time_minutes.isnot(None), Recipe.cook_time_minutes.isnot(None)),
+            total_time <= max_total_time,
+        )
+
     recipes = query.offset(skip).limit(limit).all()
-    # Add tags to each recipe
-    result = []
-    for recipe in recipes:
-        recipe_dict = {
-            "id": recipe.id,
-            "title": recipe.title,
-            "cover_image": recipe.cover_image,
-            "description": recipe.description,
-            "ingredients": recipe.ingredients,
-            "instructions": recipe.instructions,
-            "prep_time_minutes": recipe.prep_time_minutes,
-            "cook_time_minutes": recipe.cook_time_minutes,
-            "servings": recipe.servings,
-            "source_url": recipe.source_url,
-            "is_private": recipe.is_private,
-            "created_by": recipe.created_by,
-            "created_at": recipe.created_at,
-            "updated_at": recipe.updated_at,
-            "tags": [tag.tag for tag in recipe.tags]
-        }
-        result.append(recipe_dict)
-    return result
+    return serialize_recipes(db, recipes, current_user)
 
 
 @router.get("/{recipe_id}", response_model=RecipeResponse)
@@ -101,33 +105,17 @@ def get_recipe(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Recipe not found"
         )
-    
-    # Check if recipe is private and user is not the creator
+
     if recipe.is_private:
         if not current_user or recipe.created_by != current_user.id:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Recipe not found"
             )
-    
-    recipe_dict = {
-        "id": recipe.id,
-        "title": recipe.title,
-        "cover_image": recipe.cover_image,
-        "description": recipe.description,
-        "ingredients": recipe.ingredients,
-        "instructions": recipe.instructions,
-        "prep_time_minutes": recipe.prep_time_minutes,
-        "cook_time_minutes": recipe.cook_time_minutes,
-        "servings": recipe.servings,
-        "source_url": recipe.source_url,
-        "is_private": recipe.is_private,
-        "created_by": recipe.created_by,
-        "created_at": recipe.created_at,
-        "updated_at": recipe.updated_at,
-        "tags": [tag.tag for tag in recipe.tags]
-    }
-    return recipe_dict
+
+    stats = get_rating_stats(db, [recipe.id]).get(recipe.id)
+    fav_ids = get_favorite_ids(db, current_user, [recipe.id])
+    return serialize_recipe(recipe, stats, recipe.id in fav_ids)
 
 
 @router.post("", response_model=RecipeResponse, status_code=status.HTTP_201_CREATED)
@@ -153,6 +141,8 @@ def create_recipe(
         prep_time_minutes=recipe_data.prep_time_minutes,
         cook_time_minutes=recipe_data.cook_time_minutes,
         servings=recipe_data.servings,
+        difficulty=recipe_data.difficulty,
+        calories=recipe_data.calories,
         source_url=str(recipe_data.source_url) if recipe_data.source_url else None,
         is_private=recipe_data.is_private if recipe_data.is_private is not None else False,
         created_by=current_user.id
@@ -160,31 +150,16 @@ def create_recipe(
     db.add(db_recipe)
     db.commit()
     db.refresh(db_recipe)
-    
+
     # Add tags
     if recipe_data.tags:
         for tag_name in recipe_data.tags:
             tag = RecipeTag(recipe_id=db_recipe.id, tag=tag_name)
             db.add(tag)
         db.commit()
-    
-    return {
-        "id": db_recipe.id,
-        "title": db_recipe.title,
-        "cover_image": db_recipe.cover_image,
-        "description": db_recipe.description,
-        "ingredients": db_recipe.ingredients,
-        "instructions": db_recipe.instructions,
-        "prep_time_minutes": db_recipe.prep_time_minutes,
-        "cook_time_minutes": db_recipe.cook_time_minutes,
-        "servings": db_recipe.servings,
-        "source_url": db_recipe.source_url,
-        "is_private": db_recipe.is_private,
-        "created_by": db_recipe.created_by,
-        "created_at": db_recipe.created_at,
-        "updated_at": db_recipe.updated_at,
-        "tags": [tag.tag for tag in db_recipe.tags]
-    }
+        db.refresh(db_recipe)
+
+    return serialize_recipe(db_recipe)
 
 
 @router.put("/{recipe_id}", response_model=RecipeResponse)
@@ -237,23 +212,7 @@ def update_recipe(
     
     db.commit()
     db.refresh(recipe)
-    return {
-        "id": recipe.id,
-        "title": recipe.title,
-        "cover_image": recipe.cover_image,
-        "description": recipe.description,
-        "ingredients": recipe.ingredients,
-        "instructions": recipe.instructions,
-        "prep_time_minutes": recipe.prep_time_minutes,
-        "cook_time_minutes": recipe.cook_time_minutes,
-        "servings": recipe.servings,
-        "source_url": recipe.source_url,
-        "is_private": recipe.is_private,
-        "created_by": recipe.created_by,
-        "created_at": recipe.created_at,
-        "updated_at": recipe.updated_at,
-        "tags": [tag.tag for tag in recipe.tags]
-    }
+    return serialize_recipes(db, [recipe], current_user)[0]
 
 
 @router.delete("/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -335,6 +294,8 @@ async def import_confirm(
         prep_time_minutes=recipe_data.prep_time_minutes,
         cook_time_minutes=recipe_data.cook_time_minutes,
         servings=recipe_data.servings,
+        difficulty=recipe_data.difficulty,
+        calories=recipe_data.calories,
         source_url=str(recipe_data.source_url) if recipe_data.source_url else None,
         cover_image=cover_path,
         is_private=is_private,
@@ -343,23 +304,7 @@ async def import_confirm(
     db.add(db_recipe)
     db.commit()
     db.refresh(db_recipe)
-    return {
-        "id": db_recipe.id,
-        "title": db_recipe.title,
-        "cover_image": db_recipe.cover_image,
-        "description": db_recipe.description,
-        "ingredients": db_recipe.ingredients,
-        "instructions": db_recipe.instructions,
-        "prep_time_minutes": db_recipe.prep_time_minutes,
-        "cook_time_minutes": db_recipe.cook_time_minutes,
-        "servings": db_recipe.servings,
-        "source_url": db_recipe.source_url,
-        "is_private": db_recipe.is_private,
-        "created_by": db_recipe.created_by,
-        "created_at": db_recipe.created_at,
-        "updated_at": db_recipe.updated_at,
-        "tags": [tag.tag for tag in db_recipe.tags],
-    }
+    return serialize_recipe(db_recipe)
 
 
 @router.post("/import", response_model=RecipeResponse, status_code=status.HTTP_201_CREATED)
@@ -386,6 +331,8 @@ async def import_recipe(
         prep_time_minutes=recipe_data.prep_time_minutes,
         cook_time_minutes=recipe_data.cook_time_minutes,
         servings=recipe_data.servings,
+        difficulty=getattr(recipe_data, "difficulty", None),
+        calories=getattr(recipe_data, "calories", None),
         source_url=str(recipe_data.source_url) if recipe_data.source_url else url,
         is_private=is_private,
         created_by=current_user.id
@@ -393,24 +340,8 @@ async def import_recipe(
     db.add(db_recipe)
     db.commit()
     db.refresh(db_recipe)
-    
-    return {
-        "id": db_recipe.id,
-        "title": db_recipe.title,
-        "cover_image": db_recipe.cover_image,
-        "description": db_recipe.description,
-        "ingredients": db_recipe.ingredients,
-        "instructions": db_recipe.instructions,
-        "prep_time_minutes": db_recipe.prep_time_minutes,
-        "cook_time_minutes": db_recipe.cook_time_minutes,
-        "servings": db_recipe.servings,
-        "source_url": db_recipe.source_url,
-        "is_private": db_recipe.is_private,
-        "created_by": db_recipe.created_by,
-        "created_at": db_recipe.created_at,
-        "updated_at": db_recipe.updated_at,
-        "tags": [tag.tag for tag in db_recipe.tags]
-    }
+
+    return serialize_recipe(db_recipe)
 
 
 @router.post("/upload-image", status_code=status.HTTP_200_OK)

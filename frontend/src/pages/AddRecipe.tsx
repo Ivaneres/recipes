@@ -1,41 +1,46 @@
 import { Link } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
+import { Icon } from '../components/hearth/Icon';
 
 export default function AddRecipe() {
   return (
-    <div className="container-page pt-6 md:pt-10">
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Add recipe</h1>
-        <p className="mt-1 text-sm text-muted">Create one manually or import from a URL.</p>
+    <div className="h-wrap h-page">
+      <Link to="/recipes" className="h-back" style={{ marginBottom: 8 }}>
+        <Icon name="chevL" />
+        Back to recipes
+      </Link>
+      <div className="h-page-head" style={{ marginTop: 10 }}>
+        <div>
+          <span className="h-eyebrow">One clear entry point</span>
+          <h1>Add a recipe.</h1>
+          <p>Write it from scratch or pull it in from a link — both start here, side by side.</p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <Card className="flex h-full flex-col hover:bg-surface2/40 transition">
-          <CardHeader>
-            <CardTitle>Manual</CardTitle>
-            <CardDescription>Write your own recipe with ingredients, instructions, and images.</CardDescription>
-          </CardHeader>
-          <CardContent className="mt-auto pt-4">
-            <Link to="/add/manual">
-              <Button variant="primary">Create recipe</Button>
-            </Link>
-          </CardContent>
-        </Card>
+      <div className="h-choice-grid">
+        <Link to="/add/manual" className="h-choice">
+          <span className="ic">
+            <Icon name="book" />
+          </span>
+          <h2>Write it out</h2>
+          <p>Add ingredients, steps, timings, a cover image and tags in one guided form.</p>
+          <span className="h-btn h-btn-primary">
+            <Icon name="plus" />
+            Create manually
+          </span>
+        </Link>
 
-        <Card className="flex h-full flex-col hover:bg-surface2/40 transition">
-          <CardHeader>
-            <CardTitle>Import from URL</CardTitle>
-            <CardDescription>Paste a link and confirm the extracted recipe.</CardDescription>
-          </CardHeader>
-          <CardContent className="mt-auto pt-4">
-            <Link to="/add/import">
-              <Button variant="secondary">Import recipe</Button>
-            </Link>
-          </CardContent>
-        </Card>
+        <Link to="/add/import" className="h-choice">
+          <span className="ic" style={{ background: 'var(--forest-soft)', color: 'var(--forest)' }}>
+            <Icon name="spark" />
+          </span>
+          <h2>Import from a link</h2>
+          <p>Paste a URL from a food blog or social post, then review and tidy up the result.</p>
+          <span className="h-btn h-btn-ghost">
+            <Icon name="link" />
+            Import from URL
+          </span>
+        </Link>
       </div>
     </div>
   );
 }
-

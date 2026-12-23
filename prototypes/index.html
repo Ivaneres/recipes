@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipes app — three UI directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f0e8; --paper:#fbfaf6; --ink:#1e231d; --muted:#6d7268; --line:#ddd8cb;
+  --accent:#2d5a3f; --amber:#efc66c; --shadow:0 24px 60px -34px rgba(40,34,20,.35);
+  --serif:'Fraunces',Georgia,serif; --sans:'Manrope',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+h1,h2,h3,p{margin:0}
+.wrap{width:min(1160px,calc(100% - 40px));margin:0 auto}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid transparent;font-weight:700;font-size:14px;transition:all .18s ease;white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}
+.btn-dark{background:var(--ink);color:#fff}
+.btn-line{background:transparent;border-color:#cfc9ba;color:var(--ink)}
+.btn-line:hover{background:#fff}
+.btn svg{width:16px;height:16px}
+.site-head{position:sticky;top:0;z-index:50;background:rgba(243,240,232,.86);backdrop-filter:blur(16px);border-bottom:1px solid rgba(221,216,203,.7)}
+.head-in{height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;letter-spacing:-.01em}
+.logo em{font-style:normal;color:var(--muted);font-weight:600}
+.logo-mark{width:32px;height:32px;border-radius:11px;background:var(--ink);display:grid;place-items:center;font-size:16px}
+.site-head nav{display:flex;gap:26px;font-size:13px;font-weight:600;color:var(--muted)}
+.site-head nav a:hover{color:var(--ink)}
+.btn-sm{min-height:40px;padding:0 17px;font-size:13px}
+.hero{padding:78px 0 62px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-160px;top:-140px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(239,198,108,.24),transparent 68%);pointer-events:none}
+.hero .wrap{position:relative;max-width:960px}
+.hero h1{font-family:var(--serif);font-size:clamp(46px,7vw,86px);font-weight:600;line-height:1.02;letter-spacing:-.035em;margin:16px 0 22px}
+.hero h1 em{font-weight:500;color:#b95834}
+.hero p{font-size:17px;line-height:1.68;color:var(--muted);max-width:680px}
+.hero-meta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:30px;font-size:13px;color:var(--muted)}
+.hero-meta b{color:var(--ink);font-weight:800}
+.hero-meta i{width:4px;height:4px;border-radius:50%;background:#c2bbae;display:block}
+
+/* Concept rows */
+.concepts{padding:10px 0 40px}
+.concept{display:grid;grid-template-columns:1.12fr .88fr;gap:44px;align-items:center;padding:48px 0;border-top:1px solid var(--line)}
+.concept:nth-child(even){grid-template-columns:.88fr 1.12fr}
+.concept:nth-child(even) .shot{order:2}
+.concept:nth-child(even) .copy{order:1}
+.shot{position:relative}
+.shot-frame{display:block;border-radius:22px;overflow:hidden;background:#1a1c18;border:1px solid rgba(30,35,29,.18);box-shadow:var(--shadow);transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s ease}
+.shot:hover .shot-frame{transform:translateY(-5px);box-shadow:0 30px 70px -32px rgba(40,34,20,.45)}
+.shot-bar{height:34px;background:#22251f;display:flex;align-items:center;gap:6px;padding:0 14px}
+.shot-bar i{width:9px;height:9px;border-radius:50%;background:#4a4e45;display:block}
+.shot-bar span{margin-left:10px;height:18px;flex:1;border-radius:6px;background:#31352c;max-width:58%;font-size:9px;color:#8e9486;display:flex;align-items:center;padding:0 9px;font-weight:600;letter-spacing:.02em}
+.shot img{width:100%;aspect-ratio:3/2;object-fit:cover;object-position:top center}
+.shot-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.shot-links a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border-radius:999px;background:rgba(255,255,255,.62);border:1px solid var(--line);font-size:12px;font-weight:700;color:#4e544a;transition:all .15s}
+.shot-links a:hover{background:#fff;color:var(--ink);border-color:#c7c0b1}
+.copy .num{font-family:var(--mono,ui-monospace,monospace);font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--muted)}
+.copy h2{font-family:var(--serif);font-size:clamp(36px,4vw,52px);font-weight:600;line-height:1.04;letter-spacing:-.03em;margin:8px 0 8px}
+.copy .tagline{font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#333b33}
+.copy>p{color:var(--muted);font-size:14.5px;line-height:1.68;margin-top:10px;max-width:48ch}
+.vibes{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.vibe{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.55);font-size:11.5px;font-weight:700;color:#5e655a}
+.copy ul{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:9px}
+.copy li{display:flex;gap:10px;font-size:13.5px;line-height:1.5;color:#444b42}
+.copy li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:7px;flex:none}
+.copy li b{color:var(--ink);font-weight:800}
+.copy .actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:24px}
+.concept[data-theme="hearth"]{--accent:#bf4f2b}
+.concept[data-theme="hearth"] .btn-dark{background:#bf4f2b}
+.concept[data-theme="mise"]{--accent:#5f8a00}
+.concept[data-theme="mise"] .btn-dark{background:#151813;color:#d6ff4f}
+.concept[data-theme="sage"]{--accent:#214a35}
+.concept[data-theme="sage"] .btn-dark{background:#214a35}
+/* Shared changes + comparison */
+.band{padding:56px 0}
+.band-alt{background:rgba(251,250,246,.66);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.band-head{max-width:700px;margin-bottom:30px}
+.band-head h2{font-family:var(--serif);font-size:clamp(32px,4vw,46px);font-weight:600;letter-spacing:-.03em;line-height:1.08;margin-top:10px}
+.band-head p{color:var(--muted);font-size:15px;margin-top:12px;max-width:62ch}
+.change-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.change{padding:24px;border-radius:22px;background:var(--paper);border:1px solid var(--line)}
+.change .n{width:36px;height:36px;border-radius:11px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;margin-bottom:16px}
+.change h3{font-size:17px;font-weight:800;letter-spacing:-.015em;line-height:1.25}
+.change p{font-size:13.5px;line-height:1.65;color:var(--muted);margin-top:7px}
+.change code{font-family:ui-monospace,monospace;font-size:12px;background:#ece8dd;border-radius:5px;padding:1px 5px;color:#333a32}
+.compare{overflow-x:auto;border:1px solid var(--line);border-radius:24px;background:var(--paper)}
+.compare table{width:100%;min-width:700px;border-collapse:collapse;font-size:13.5px}
+.compare th,.compare td{text-align:left;padding:15px 20px;border-bottom:1px solid var(--line);vertical-align:top}
+.compare tr:last-child td{border-bottom:0}
+.compare thead th{background:rgba(236,232,221,.6);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.compare tbody th{width:150px;font-weight:800;color:#3d443b;background:rgba(236,232,221,.32)}
+.compare td b{font-weight:800;color:var(--ink)}
+.compare td span{color:var(--muted)}
+.how{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.how-card{padding:26px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.42)}
+.how-card h3{font-size:18px;font-weight:800;letter-spacing:-.015em}
+.how-card p{color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:6px}
+.how-card ol{margin:14px 0 0;padding-left:20px;color:#4a5148;font-size:13.5px;line-height:1.8}
+.how-card li b{color:var(--ink)}
+.how-card .pill-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.how-card .pill-row span{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#ebe7dc;color:#5d6459}
+footer{padding:34px 0 46px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+.foot-in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer a{font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:980px){
+  .site-head nav{display:none}
+  .concept,.concept:nth-child(even){grid-template-columns:1fr;gap:28px}
+  .concept:nth-child(even) .shot{order:0}
+  .concept:nth-child(even) .copy{order:1}
+  .shot-frame,.concept:nth-child(even) .shot-frame{transform:none}
+  .change-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:660px){
+  .wrap{width:calc(100% - 32px)}
+  .site-head nav{display:none}
+  .logo em{display:none}
+  .head-in{height:60px}
+  .hero{padding:50px 0 38px}
+  .hero h1{font-size:clamp(42px,12vw,58px)}
+  .hero p{font-size:15.5px}
+  .hero-meta{gap:12px;font-size:12px}
+  .concept{padding:34px 0;gap:22px}
+  .copy h2{font-size:40px}
+  .copy .actions .btn{width:100%}
+  .change-grid,.how{grid-template-columns:1fr}
+  .band{padding:40px 0}
+  .shot-links a{min-height:40px}
+  .compare{border-radius:18px}
+}
+
+</style>
+</head>
+<body>
+<header class="site-head"><div class="wrap head-in">
+  <a class="logo" href="#top"><span class="logo-mark">🍳</span><span>Recipes app <em>· UI concepts</em></span></a>
+  <nav><a href="#concepts">Prototypes</a><a href="#changes">What changes</a><a href="#compare">Compare</a></nav>
+  <a class="btn btn-dark btn-sm" href="#concepts">View prototypes</a>
+</div></header>
+<main id="top">
+  <section class="hero"><div class="wrap">
+    <span class="eyebrow">Interactive prototype pack · December 2026</span>
+    <h1>Three ways to make cooking feel <em>effortless.</em></h1>
+    <p>Same brief, three distinct directions. Every prototype is a clickable HTML file: browse as a guest, open a recipe, jump straight into cook mode, check ingredients, run a timer and watch your progress stick after a refresh.</p>
+    <div class="hero-meta">
+      <span><b>3</b> complete concepts</span><i></i><span><b>0</b> sign-in walls</span><i></i><span><b>1 tap</b> from card to cook mode</span>
+    </div>
+  </div></section>
+  <section class="concepts" id="concepts"><div class="wrap">
+
+    <article class="concept" data-theme="hearth">
+      <div class="shot">
+        <a class="shot-frame" href="hearth.html" target="_blank" rel="noopener" aria-label="Open Hearth prototype">
+          <div class="shot-bar"><i></i><i></i><i></i><span>hearth.html</span></div>
+          <img src="previews/hearth.png" alt="Hearth prototype home screen">
+        </a>
+        <div class="shot-links"><a href="hearth.html" target="_blank" rel="noopener">Open home ↗</a><a href="hearth.html#/recipe/miso-salmon" target="_blank" rel="noopener">Recipe detail ↗</a><a href="hearth.html#/cook/miso-salmon" target="_blank" rel="noopener">Cook mode ↗</a></div>
+      </div>
+      <div class="copy">
+        <span class="num">01 · WARM EDITORIAL</span>
+        <h2>Hearth</h2>
+        <div class="tagline">A warm, magazine-style kitchen table.</div>
+        <p>Leads with food photography and considered typography, while keeping every action close. A big featured dish offers an immediate one-click start, followed by a calm shelf of generous recipe cards.</p>
+        <div class="vibes"><span class="vibe">Warm cream</span><span class="vibe">Terracotta</span><span class="vibe">Serif display</span><span class="vibe">Editorial</span></div>
+        <ul>
+          <li><b>Featured dish, direct start.</b> The hero turns the most likely choice into one tap: Start cooking, no detail page required.</li>
+          <li><b>Cards that feel like recipes.</b> Photo, time, difficulty, servings and a one-line description, plus a clear Cook this button that becomes Resume when you have progress.</li>
+          <li><b>Cook mode as a recipe card.</b> Large instructions, built-in step timers, tickable ingredients and step dots you can jump between.</li>
+          <li><b>A guest chip, not a gate.</b> “Browsing as guest” is visible and friendly. Sign-in only appears for meal plans or adding recipes.</li>
+        </ul>
+        <div class="actions"><a class="btn btn-dark" href="hearth.html" target="_blank" rel="noopener">Open Hearth prototype ↗</a></div>
+      </div>
+    </article>
+
+    <article class="concept" data-theme="mise">
+      <div class="shot">
+        <a class="shot-frame" href="mise.html" target="_blank" rel="noopener" aria-label="Open Mise prototype">
+          <div class="shot-bar"><i></i><i></i><i></i><span>mise.html</span></div>
+          <img src="previews/mise.png" alt="Mise prototype home screen">
+        </a>
+        <div class="shot-links"><a href="mise.html" target="_blank" rel="noopener">Open home ↗</a><a href="mise.html#/recipe/miso-salmon" target="_blank" rel="noopener">Recipe detail ↗</a><a href="mise.html#/cook/miso-salmon" target="_blank" rel="noopener">Cook mode ↗</a></div>
+      </div>
+      <div class="copy">
+        <span class="num">02 · BOLD &amp; FAST</span>
+        <h2>Mise</h2>
+        <div class="tagline">High-contrast, high-energy, built for speed.</div>
+        <p>A dark kitchen after hours with electric-lime actions. Search and tonight’s pick sit above the fold, shortcut tiles act as live filters, and every primary button jumps straight into cooking.</p>
+        <div class="vibes"><span class="vibe">Dark charcoal</span><span class="vibe">Electric lime</span><span class="vibe">Space Grotesk</span><span class="vibe">App-like</span></div>
+        <ul>
+          <li><b>Search-first hero.</b> A large search field with a <b>/</b> shortcut sits beside a cinematic “Tonight’s pick” card with Start cooking.</li>
+          <li><b>Shortcut tiles that work.</b> Under 30 minutes, No-cook and Meat-free are one-tap filters, not decoration.</li>
+          <li><b>Loud, obvious actions.</b> Every card gets a full-width lime Cook now button; a separate arrow opens details for anyone who wants to read first.</li>
+          <li><b>Focused, high-contrast cook mode.</b> Oversized step numeral, segmented progress bar, orange timer and a side ingredient checklist.</li>
+        </ul>
+        <div class="actions"><a class="btn btn-dark" href="mise.html" target="_blank" rel="noopener">Open Mise prototype ↗</a></div>
+      </div>
+    </article>
+
+    <article class="concept" data-theme="sage">
+      <div class="shot">
+        <a class="shot-frame" href="sage.html" target="_blank" rel="noopener" aria-label="Open Sage prototype">
+          <div class="shot-bar"><i></i><i></i><i></i><span>sage.html</span></div>
+          <img src="previews/sage.png" alt="Sage prototype home screen">
+        </a>
+        <div class="shot-links"><a href="sage.html" target="_blank" rel="noopener">Open home ↗</a><a href="sage.html#/recipe/miso-salmon" target="_blank" rel="noopener">Recipe detail ↗</a><a href="sage.html#/cook/miso-salmon" target="_blank" rel="noopener">Cook mode ↗</a></div>
+      </div>
+      <div class="copy">
+        <span class="num">03 · CALM COMPANION</span>
+        <h2>Sage</h2>
+        <div class="tagline">Soft, structured and quietly organised.</div>
+        <p>A light sage palette and persistent desktop sidebar turn the app into a daily tool. Chips with live counts, a “Surprise me” button and horizontal cards put the next action within easy reach.</p>
+        <div class="vibes"><span class="vibe">Sage &amp; ivory</span><span class="vibe">Manrope + mono</span><span class="vibe">Sidebar</span><span class="vibe">Utility</span></div>
+        <ul>
+          <li><b>Structured browsing.</b> Filter chips show how many recipes each one holds, and Surprise me picks for you when you can’t decide.</li>
+          <li><b>Horizontal cards.</b> Photo on the left, title, rating, tags and actions on the right — everything readable in one scan.</li>
+          <li><b>Suggest, don’t shout.</b> A compact “No idea? Start here” strip replaces the full hero, leaving the recipes as the main event.</li>
+          <li><b>Three-panel cook mode.</b> Ingredients, the active step and the full step rail sit side by side, collapsing cleanly on mobile.</li>
+        </ul>
+        <div class="actions"><a class="btn btn-dark" href="sage.html" target="_blank" rel="noopener">Open Sage prototype ↗</a></div>
+      </div>
+    </article>
+
+  </div></section>
+  <section class="band band-alt" id="changes"><div class="wrap">
+    <div class="band-head"><span class="eyebrow">Shared across all three</span><h2>What actually changes in the journey.</h2><p>The visual language shifts between concepts, but the UX fixes stay constant. These are the behaviours to compare against the current app.</p></div>
+    <div class="change-grid">
+      <article class="change"><div class="n">01</div><h3>No login wall before recipes</h3><p>The app opens straight into the catalogue in guest mode. There is no “Browse recipes” gateway and no dead-end screen — guests can open any recipe and use cook mode immediately.</p></article>
+      <article class="change"><div class="n">02</div><h3>Cards carry the decision</h3><p>Every card shows a photo, total time, difficulty, servings, rating and a short description. The card opens the detail page; a dedicated <b>Cook</b> button skips straight to step-by-step mode.</p></article>
+      <article class="change"><div class="n">03</div><h3>One tap to cooking, progress kept</h3><p>Start cooking directly from the featured card, any recipe card or the home screen <b>Resume</b> strip. Checked ingredients, done steps and your current step persist locally after a refresh.</p></article>
+      <article class="change"><div class="n">04</div><h3>A cook mode that actually helps</h3><p>One large step at a time, clear Back and Done actions, tickable ingredients, optional step timers with a start/pause/reset control, step dots to jump around and a proper finish screen.</p></article>
+      <article class="change"><div class="n">05</div><h3>Mobile navigation under your thumb</h3><p>A bottom navigation bar carries Recipes, Cook and the account action (plus Add and Plans when signed in). No hamburger, no hidden primary flows, every target at least 44px high.</p></article>
+      <article class="change"><div class="n">06</div><h3>Sign-in appears only when needed</h3><p>Add recipe and Meal plans sit behind a sign-in sheet that explains why. The sheet always offers “keep browsing as guest”, so a guest never hits a hard stop.</p></article>
+    </div>
+  </div></section>
+
+  <section class="band" id="compare"><div class="wrap">
+    <div class="band-head"><span class="eyebrow">At a glance</span><h2>Which direction fits your kitchen?</h2><p>All three are fully clickable. Pick the personality that feels closest to the product you want, then we can mix details from the others.</p></div>
+    <div class="compare"><table>
+      <thead><tr><th></th><th>Hearth</th><th>Mise</th><th>Sage</th></tr></thead>
+      <tbody>
+        <tr><th>Mood</th><td><b>Warm, editorial, inviting</b><br><span>Like a favourite cookbook</span></td><td><b>Bold, energetic, fast</b><br><span>Like a modern food app</span></td><td><b>Calm, quiet, organised</b><br><span>Like a trusted daily tool</span></td></tr>
+        <tr><th>Look &amp; type</th><td><span>Cream + terracotta, Fraunces serif + DM Sans</span></td><td><span>Charcoal + electric lime, Space Grotesk + Inter</span></td><td><span>Sage + ivory + amber, Manrope + DM Mono</span></td></tr>
+        <tr><th>Home</th><td><span>Feature story, then 3-column cards</span></td><td><span>Search / spotlight hero, shortcut tiles, 3-column cards</span></td><td><span>Sidebar, search, counted chips, 2-column horizontal cards</span></td></tr>
+        <tr><th>Recipe card</th><td><span>Large photo, serif title, soft primary button</span></td><td><span>Photo with dark overlays, lime full-width action</span></td><td><span>Photo left / content right, forest button + View</span></td></tr>
+        <tr><th>Cook mode</th><td><span>Large serif step, ingredients left, step dots below</span></td><td><span>Giant step number, segments, ingredients right, timer in orange</span></td><td><span>Three panels: ingredients, step, full step rail</span></td></tr>
+        <tr><th>Best if…</th><td><b>Food and photography are the hero</b></td><td><b>Speed and a striking first impression matter most</b></td><td><b>You want a calm everyday utility</b></td></tr>
+      </tbody>
+    </table></div>
+  </div></section>
+
+  <section class="band band-alt"><div class="wrap">
+    <div class="how">
+      <div class="how-card"><h3>How to click through</h3><p>Each prototype is a self-contained HTML file using the same demo recipes, so you can compare like for like.</p><ol><li>Open a prototype and search, filter or save a favourite.</li><li>Press <b>Cook</b> on any card — you land on step 1 immediately.</li><li>Tick an ingredient, start a timer and finish a step.</li><li>Refresh the page or go back home: the card shows <b>Resume</b> and your progress bar.</li><li>Open <b>Sign in</b> or <b>Meal plans</b> to see the guest-friendly sign-in sheet.</li></ol></div>
+      <div class="how-card"><h3>Prototype notes</h3><p>These are design prototypes, not wired into the React/FastAPI app yet. All checks, favourites, sign-in state and cook progress use browser <code>localStorage</code>, so state survives reloads on this device.</p><div class="pill-row"><span>Plain HTML + CSS + JS</span><span>Shared demo data in data.js</span><span>Live Unsplash food photos</span><span>No build step</span><span>LocalStorage only</span></div><p style="margin-top:14px">When one direction is chosen, the next step is porting its tokens, components and routes into the React front end and connecting the existing API endpoints.</p></div>
+    </div>
+  </div></section>
+</main>
+<footer><div class="wrap foot-in"><span>Recipes app · UI modernisation concepts · 8 demo recipes, 3 directions</span><span><a href="#top">Back to top ↑</a></span></div></footer>
+</body>
+</html>

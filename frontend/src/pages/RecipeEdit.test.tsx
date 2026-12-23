@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import RecipeEdit from './RecipeEdit'
+import { ToastProvider } from '../components/ui/Toast'
 
 const mockGet = vi.fn()
 const mockPost = vi.fn()
@@ -49,27 +50,6 @@ vi.mock('../components/RichTextEditor', () => ({
   ),
 }))
 
-function renderCreate() {
-  return render(
-    <MemoryRouter initialEntries={['/recipes/new']}>
-      <Routes>
-        <Route path="/recipes/new" element={<RecipeEdit />} />
-      </Routes>
-    </MemoryRouter>
-  )
-}
-
-function renderEdit(recipeId: string, recipe?: object) {
-  mockGet.mockResolvedValueOnce({ data: recipe ?? defaultRecipe })
-  return render(
-    <MemoryRouter initialEntries={[`/recipes/${recipeId}/edit`]}>
-      <Routes>
-        <Route path="/recipes/:id/edit" element={<RecipeEdit />} />
-      </Routes>
-    </MemoryRouter>
-  )
-}
-
 const defaultRecipe = {
   id: 1,
   title: 'Existing Recipe',
@@ -79,11 +59,38 @@ const defaultRecipe = {
   prep_time_minutes: 15,
   cook_time_minutes: 30,
   servings: 4,
+  difficulty: 'Medium',
+  calories: 410,
   source_url: 'https://example.com/recipe',
   tags: ['dessert'],
   is_private: false,
   cover_image: null,
   created_by: 1,
+}
+
+function renderCreate() {
+  return render(
+    <ToastProvider>
+      <MemoryRouter initialEntries={['/add/manual']}>
+        <Routes>
+          <Route path="/add/manual" element={<RecipeEdit />} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>
+  )
+}
+
+function renderEdit(recipeId: string, recipe?: object) {
+  mockGet.mockResolvedValueOnce({ data: recipe ?? defaultRecipe })
+  return render(
+    <ToastProvider>
+      <MemoryRouter initialEntries={[`/recipes/${recipeId}/edit`]}>
+        <Routes>
+          <Route path="/recipes/:id/edit" element={<RecipeEdit />} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>
+  )
 }
 
 describe('RecipeEdit (create)', () => {
@@ -92,18 +99,19 @@ describe('RecipeEdit (create)', () => {
     mockUseAuth.mockReturnValue({
       user: { id: 1, username: 'admin', email: 'a@b.com', role: 'admin' },
       isAdmin: true,
+      isGuest: false,
     })
   })
 
-  it('renders Create New Recipe form when no id', () => {
+  it('renders the Hearth create form', () => {
     renderCreate()
-    expect(screen.getByRole('heading', { name: 'Create New Recipe' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Create a recipe.' })).toBeInTheDocument()
     expect(screen.getByTestId('recipe-title')).toHaveAttribute('placeholder', 'Enter recipe title')
-    expect(screen.getByRole('button', { name: /Create Recipe/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '← Back to Recipes' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create recipe' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to recipes' })).toBeInTheDocument()
   })
 
-  it('submits new recipe and navigates to /recipes', async () => {
+  it('submits a new recipe and navigates to /recipes', async () => {
     mockPost.mockResolvedValueOnce({})
     renderCreate()
     await userEvent.type(screen.getByTestId('recipe-title'), 'My New Recipe')
@@ -116,21 +124,24 @@ describe('RecipeEdit (create)', () => {
           ingredients: [],
           tags: [],
           is_private: false,
+          difficulty: null,
+          calories: null,
         })
       )
       expect(mockNavigate).toHaveBeenCalledWith('/recipes')
     })
   })
 
-  it('sends optional fields when provided', async () => {
+  it('sends optional fields including difficulty and calories', async () => {
     mockPost.mockResolvedValueOnce({})
     renderCreate()
     await userEvent.type(screen.getByTestId('recipe-title'), 'Pasta')
-    const numberInputs = screen.getAllByPlaceholderText('0')
-    await userEvent.type(numberInputs[0], '10')
-    await userEvent.type(numberInputs[1], '20')
-    await userEvent.type(numberInputs[2], '2')
-    await userEvent.type(screen.getByPlaceholderText('https://example.com/recipe'), 'https://food.com/pasta')
+    await userEvent.type(screen.getByLabelText('Prep (min)'), '10')
+    await userEvent.type(screen.getByLabelText('Cook (min)'), '20')
+    await userEvent.type(screen.getByLabelText('Servings'), '2')
+    await userEvent.selectOptions(screen.getByLabelText('Difficulty'), 'Easy')
+    await userEvent.type(screen.getByLabelText('Calories (per serving)'), '520')
+    await userEvent.type(screen.getByLabelText('Source URL'), 'https://food.com/pasta')
     await userEvent.click(screen.getByRole('checkbox', { name: /private/ }))
     await userEvent.click(screen.getByTestId('recipe-submit'))
     await waitFor(() => {
@@ -141,6 +152,8 @@ describe('RecipeEdit (create)', () => {
           prep_time_minutes: 10,
           cook_time_minutes: 20,
           servings: 2,
+          difficulty: 'Easy',
+          calories: 520,
           source_url: 'https://food.com/pasta',
           is_private: true,
         })
@@ -148,13 +161,12 @@ describe('RecipeEdit (create)', () => {
     })
   })
 
-  it('can add ingredient and include in payload', async () => {
+  it('can add an ingredient and include it in the payload', async () => {
     mockPost.mockResolvedValueOnce({})
     renderCreate()
     await userEvent.type(screen.getByTestId('recipe-title'), 'Soup')
     await userEvent.click(screen.getByTestId('add-ingredient'))
-    const nameInput = screen.getByPlaceholderText('Ingredient name')
-    await userEvent.type(nameInput, 'Carrots')
+    await userEvent.type(screen.getByLabelText('Ingredient 1 name'), 'Carrots')
     await userEvent.click(screen.getByTestId('recipe-submit'))
     await waitFor(() => {
       expect(mockPost).toHaveBeenCalledWith(
@@ -166,7 +178,7 @@ describe('RecipeEdit (create)', () => {
     })
   })
 
-  it('shows error when create fails', async () => {
+  it('shows an error when create fails', async () => {
     mockPost.mockRejectedValueOnce({ response: { data: { detail: 'Title already exists' } } })
     renderCreate()
     await userEvent.type(screen.getByTestId('recipe-title'), 'Duplicate')
@@ -177,7 +189,7 @@ describe('RecipeEdit (create)', () => {
     expect(mockNavigate).not.toHaveBeenCalled()
   })
 
-  it('Cancel navigates to /recipes', async () => {
+  it('Cancel navigates back to /recipes', async () => {
     renderCreate()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(mockNavigate).toHaveBeenCalledWith('/recipes')
@@ -190,29 +202,24 @@ describe('RecipeEdit (edit)', () => {
     mockUseAuth.mockReturnValue({
       user: { id: 1, username: 'admin', email: 'a@b.com', role: 'admin' },
       isAdmin: true,
+      isGuest: false,
     })
   })
 
-  it('fetches recipe and shows Edit form with pre-filled data', async () => {
+  it('fetches a recipe and pre-fills the edit form', async () => {
     renderEdit('1')
     await waitFor(() => {
       expect(mockGet).toHaveBeenCalledWith('/recipes/1')
     })
-    expect(screen.getByRole('heading', { name: 'Edit Recipe' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Edit recipe.' })).toBeInTheDocument()
     expect(screen.getByTestId('recipe-title')).toHaveValue('Existing Recipe')
-    expect(screen.getByRole('button', { name: /Save Changes/ })).toBeInTheDocument()
-  })
-
-  it('pre-fills recipe data from fetch', async () => {
-    renderEdit('2')
-    await waitFor(() => {
-      expect(mockGet).toHaveBeenCalledWith('/recipes/2')
-    })
-    expect(screen.getByTestId('recipe-title')).toHaveValue('Existing Recipe')
+    expect(screen.getByLabelText('Difficulty')).toHaveValue('Medium')
+    expect(screen.getByLabelText('Calories (per serving)')).toHaveValue(410)
     expect(screen.getByDisplayValue('https://example.com/recipe')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
   })
 
-  it('submits updated recipe and navigates to /recipes', async () => {
+  it('submits updated recipe and navigates to the recipe', async () => {
     renderEdit('1')
     await waitFor(() => {
       expect(screen.getByTestId('recipe-title')).toHaveValue('Existing Recipe')
@@ -223,28 +230,27 @@ describe('RecipeEdit (edit)', () => {
     await waitFor(() => {
       expect(mockPut).toHaveBeenCalledWith(
         '/recipes/1',
-        expect.objectContaining({
-          title: 'Updated Title',
-        })
+        expect.objectContaining({ title: 'Updated Title' })
       )
-      expect(mockNavigate).toHaveBeenCalledWith('/recipes')
+      expect(mockNavigate).toHaveBeenCalledWith('/recipes/1')
     })
   })
 
-  it('shows error when fetch fails', async () => {
+  it('shows an error when fetch fails', async () => {
     mockGet.mockRejectedValueOnce(new Error('Network error'))
     render(
-      <MemoryRouter initialEntries={['/recipes/99/edit']}>
-        <Routes>
-          <Route path="/recipes/:id/edit" element={<RecipeEdit />} />
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/recipes/99/edit']}>
+          <Routes>
+            <Route path="/recipes/:id/edit" element={<RecipeEdit />} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
     )
     await waitFor(() => {
       expect(screen.getByText('Failed to load recipe')).toBeInTheDocument()
     })
   })
-
 })
 
 describe('RecipeEdit (non-admin)', () => {
@@ -253,12 +259,13 @@ describe('RecipeEdit (non-admin)', () => {
     mockUseAuth.mockReturnValue({
       user: { id: 1, username: 'reader', email: 'r@b.com', role: 'reader' },
       isAdmin: false,
+      isGuest: false,
     })
   })
 
-  it('renders Create New Recipe form for non-admin reader', () => {
+  it('still allows a reader to create their own recipe', () => {
     renderCreate()
-    expect(screen.getByRole('heading', { name: 'Create New Recipe' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Create a recipe.' })).toBeInTheDocument()
     expect(screen.getByTestId('recipe-title')).toBeInTheDocument()
   })
 })

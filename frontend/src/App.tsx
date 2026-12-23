@@ -1,7 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { FavoritesProvider } from './context/FavoritesContext';
+import { AuthSheetProvider } from './components/hearth/AuthSheet';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
+import Saved from './pages/Saved';
 import Login from './pages/Login';
 import RecipeList from './pages/RecipeList';
 import RecipeDetail from './pages/RecipeDetail';
@@ -18,8 +21,10 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <AppLayout>
-          <Routes>
+        <FavoritesProvider>
+          <AuthSheetProvider>
+            <AppLayout>
+              <Routes>
             <Route path="/login" element={<Login />} />
 
             <Route
@@ -52,6 +57,14 @@ function App() {
               element={
                 <ProtectedRoute>
                   <RecipeCook />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/saved"
+              element={
+                <ProtectedRoute>
+                  <Saved />
                 </ProtectedRoute>
               }
             />
@@ -134,8 +147,10 @@ function App() {
             />
 
             <Route path="*" element={<Navigate to="/recipes" replace />} />
-          </Routes>
-        </AppLayout>
+              </Routes>
+            </AppLayout>
+          </AuthSheetProvider>
+        </FavoritesProvider>
       </BrowserRouter>
     </AuthProvider>
   );

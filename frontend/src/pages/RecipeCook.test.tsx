@@ -68,7 +68,7 @@ describe('RecipeCook', () => {
       expect(screen.getByTestId('current-step')).toHaveTextContent('First step.')
     })
 
-    expect(screen.getByTestId('complete-step-button')).toHaveTextContent('Complete step')
+    expect(screen.getByTestId('complete-step-button')).toHaveTextContent('Done — next step')
 
     await user.click(screen.getByTestId('complete-step-button'))
 
@@ -76,8 +76,9 @@ describe('RecipeCook', () => {
       expect(screen.getByTestId('current-step')).toHaveTextContent('Second step.')
     })
 
-    // Step 1 should now be marked done in the scan map.
-    expect(screen.getByTestId('step-map-item-0')).toHaveTextContent('✓')
+    // Step 1 should now be marked done in the step dots.
+    expect(screen.getByTestId('step-map-item-0')).toHaveAttribute('aria-label', 'Step 1, completed')
+    expect(screen.getByTestId('step-map-item-0')).toHaveClass('done')
   })
 
   it('jumps to a clicked step in the scan map', async () => {

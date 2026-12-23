@@ -82,11 +82,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const logout = () => {
+    // Sign out straight into guest browsing so protected pages never bounce to /login.
     localStorage.removeItem('token');
-    localStorage.removeItem('isGuest');
+    localStorage.setItem('isGuest', 'true');
     setToken(null);
-    setUser(null);
-    setIsGuest(false);
+    setIsGuest(true);
+    setUser({ id: 0, username: 'Guest', email: '', role: 'reader' });
   };
 
   const isAdmin = user?.role === 'admin';

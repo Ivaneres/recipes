@@ -12,7 +12,11 @@ export default function ProtectedRoute({ children, requireAdmin = false, require
   const { user, isGuest, isAdmin, isLoading } = useAuth();
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return (
+      <div className="h-wrap h-page">
+        <p className="h-muted">Loading...</p>
+      </div>
+    );
   }
 
   if (!user && !isGuest) {
