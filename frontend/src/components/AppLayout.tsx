@@ -56,15 +56,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
           <div className="h-header-actions">
             {isGuest ? (
-              <>
-                <span className="h-guest-pill">
-                  <span className="h-avatar">G</span>
-                  Browsing as guest
-                </span>
-                <button type="button" className="h-btn h-btn-ghost h-btn-sm" onClick={() => openAuth('general')}>
-                  Sign in
-                </button>
-              </>
+              <button type="button" className="h-btn h-btn-ghost h-btn-sm" onClick={() => openAuth('general')}>
+                Sign in
+              </button>
             ) : (
               <>
                 <span className="h-guest-pill">

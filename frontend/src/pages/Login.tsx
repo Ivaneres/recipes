@@ -68,7 +68,7 @@ export default function Login() {
             <h1>{isLogin ? 'Sign in to Hearth' : 'Create your account'}</h1>
             <p>
               {isLogin
-                ? 'Pick up your saved recipes and meal plans. Browsing and cooking stay open to guests.'
+                ? 'Pick up your saved recipes and meal plans.'
                 : 'Save favourites, plan meals and add your own recipes. It only takes a moment.'}
             </p>
 
@@ -152,8 +152,6 @@ export default function Login() {
             >
               Continue as guest
             </button>
-            <p className="h-login-guest-note">Browse public recipes and use cook mode without an account.</p>
-
             <div className="h-auth-switch" style={{ marginTop: 18 }}>
               {isLogin ? "Don't have an account? " : 'Already have an account? '}
               <button

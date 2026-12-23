@@ -418,7 +418,7 @@ export default function RecipeEdit() {
           <section className="h-panel">
             <div className="h-panel-head">
               <h2>Tags</h2>
-              <span className="h-tag">Help guests filter recipes</span>
+              <span className="h-tag">Used to filter recipes</span>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <input

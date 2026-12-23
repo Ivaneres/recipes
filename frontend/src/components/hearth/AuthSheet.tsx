@@ -17,19 +17,19 @@ const AuthSheetContext = createContext<AuthSheetContextValue | undefined>(undefi
 const COPY: Record<AuthReason, [string, string]> = {
   plans: [
     'Meal plans need an account',
-    'Sign in to build a weekly plan and turn it into a shopping list. Browsing recipes and cook mode stay open to guests.',
+    'Sign in to build a weekly plan and turn it into a shopping list.',
   ],
   add: [
     'Sign in to add a recipe',
-    'Adding and importing recipes is the only thing behind an account. Browsing and cooking stay open to everyone.',
+    'Sign in to add and import your own recipes.',
   ],
   save: [
     'Sign in to save recipes',
-    'Create a free account to keep favourites in sync. You can also keep browsing as a guest.',
+    'Create a free account to keep favourites in sync.',
   ],
   general: [
     'Welcome back',
-    'Sign in to save favourites and plan meals. Or keep browsing as a guest — every recipe and cook mode stays open.',
+    'Sign in to save favourites and plan meals.',
   ],
 };
 
@@ -223,7 +223,7 @@ export function AuthSheetProvider({ children }: { children: ReactNode }) {
               </button>
             </div>
             <button type="button" className="h-auth-guest" onClick={continueAsGuest}>
-              Not now — keep browsing as guest
+              Not now — continue browsing
             </button>
           </div>
         </div>

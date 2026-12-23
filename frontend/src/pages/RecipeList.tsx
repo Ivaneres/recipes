@@ -106,10 +106,6 @@ export default function RecipeList() {
           <h1>
             What are you in the <em>mood</em> for?
           </h1>
-          <p>
-            Browse straight away, then jump into step-by-step cooking with one tap. Your progress is saved on this
-            device automatically.
-          </p>
         </div>
         <div className="h-searchbox">
           <Icon name="search" />
@@ -203,7 +199,7 @@ export default function RecipeList() {
           <div>
             <h2 id="all-recipes-title">Find your next favourite</h2>
             <p className="count">
-              {loading ? 'Loading recipes…' : `${visible.length} of ${recipes.length} recipes · every one open to guests`}
+              {loading ? 'Loading recipes…' : `${visible.length} of ${recipes.length} recipes`}
               {favorites.length > 0 ? ` · ${favorites.length} saved` : ''}
             </p>
           </div>
