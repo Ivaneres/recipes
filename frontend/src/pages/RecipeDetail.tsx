@@ -57,6 +57,7 @@ export default function RecipeDetail() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [scale, setScale] = useState(1);
+  const [scaleInput, setScaleInput] = useState('1');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [tooltip, setTooltip] = useState<{ display: string; x: number; y: number } | null>(null);
@@ -66,10 +67,12 @@ export default function RecipeDetail() {
 
   useEffect(() => {
     let canceled = false;
+    window.scrollTo(0, 0);
     /* eslint-disable react-hooks/set-state-in-effect */
     setLoading(true);
     setLoadError(false);
     setScale(1);
+    setScaleInput('1');
     /* eslint-enable react-hooks/set-state-in-effect */
     api
       .get<Recipe>(`/recipes/${id}`)
@@ -87,6 +90,12 @@ export default function RecipeDetail() {
       canceled = true;
     };
   }, [id]);
+
+  const applyScale = (next: number) => {
+    const clamped = Math.min(10, Math.max(0.01, next));
+    setScale(clamped);
+    setScaleInput(clamped % 1 === 0 ? clamped.toString() : clamped.toFixed(2).replace(/\.?0+$/, ''));
+  };
 
   const steps = useMemo(() => extractSteps(recipe?.instructions || ''), [recipe?.instructions]);
   const progress = recipe ? getCardProgress(recipe) : null;
@@ -275,17 +284,37 @@ export default function RecipeDetail() {
           <div className="h-panel-head">
             <h2>Ingredients</h2>
             <div className="h-scale" role="group" aria-label="Scale ingredients">
-              {[0.5, 1, 2].map((s) => (
+              {[0.5, 1, 1.5, 2].map((s) => (
                 <button
                   key={s}
                   type="button"
-                  className={scale === s ? 'on' : ''}
-                  onClick={() => setScale(s)}
-                  aria-pressed={scale === s}
+                  className={Math.abs(scale - s) < 0.001 ? 'on' : ''}
+                  onClick={() => applyScale(s)}
+                  aria-pressed={Math.abs(scale - s) < 0.001}
                 >
                   {s}x
                 </button>
               ))}
+              <input
+                type="number"
+                min="0.01"
+                max="10"
+                step="0.01"
+                value={scaleInput}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setScaleInput(value);
+                  if (value === '' || value === '.') return;
+                  const parsed = parseFloat(value);
+                  if (!Number.isNaN(parsed) && parsed >= 0.01 && parsed <= 10) setScale(parsed);
+                }}
+                onBlur={(e) => {
+                  const parsed = parseFloat(e.target.value);
+                  if (Number.isNaN(parsed) || parsed <= 0) applyScale(1);
+                  else applyScale(parsed);
+                }}
+                aria-label="Custom scale"
+              />
             </div>
           </div>
           <p style={{ fontSize: 12, color: 'var(--muted)', margin: '-8px 0 12px' }}>
