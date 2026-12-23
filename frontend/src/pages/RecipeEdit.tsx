@@ -277,7 +277,7 @@ export default function RecipeEdit() {
           <section className="h-panel">
             <div className="h-panel-head">
               <h2>Ingredients &amp; method</h2>
-              <button type="button" className="h-btn h-btn-ghost h-btn-sm" onClick={addIngredient} data-testid="add-ingredient">
+              <button type="button" className="h-btn h-btn-ghost h-btn-sm h-ing-add" onClick={addIngredient} data-testid="add-ingredient">
                 <Icon name="plus" />
                 Add ingredient
               </button>

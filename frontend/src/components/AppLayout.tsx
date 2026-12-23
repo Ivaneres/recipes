@@ -29,11 +29,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="h-app">
       <header className="h-header">
         <div className="h-wrap h-header-in">
-          <Link to="/recipes" className="h-brand" aria-label="Hearth home">
+          <Link to="/recipes" className="h-brand" aria-label="Ereshi's Recipes home">
             <span className="h-brand-mark">
               <Icon name="chef" />
             </span>
-            Hearth
+            Ereshi&apos;s Recipes
           </Link>
 
           <nav className="h-nav" aria-label="Primary">

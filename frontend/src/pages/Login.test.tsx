@@ -38,7 +38,7 @@ describe('Login', () => {
 
   it('renders the Hearth login form by default', () => {
     renderLogin()
-    expect(screen.getByRole('heading', { name: 'Sign in to Hearth' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: "Sign in to Ereshi's Recipes" })).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Enter your username')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()

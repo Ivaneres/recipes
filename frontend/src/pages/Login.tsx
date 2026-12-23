@@ -47,7 +47,7 @@ export default function Login() {
             <span className="h-brand-mark">
               <Icon name="chef" />
             </span>
-            Hearth
+            Ereshi&apos;s Recipes
           </Link>
           <Link to="/recipes" className="h-btn h-btn-ghost h-btn-sm">
             Back to recipes
@@ -65,7 +65,7 @@ export default function Login() {
 
           <div className="h-login-form">
             <span className="h-eyebrow">{isLogin ? 'Welcome back' : 'Join the kitchen'}</span>
-            <h1>{isLogin ? 'Sign in to Hearth' : 'Create your account'}</h1>
+            <h1>{isLogin ? "Sign in to Ereshi's Recipes" : 'Create your account'}</h1>
             <p>
               {isLogin
                 ? 'Pick up your saved recipes and meal plans.'

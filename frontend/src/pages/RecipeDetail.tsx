@@ -140,20 +140,22 @@ export default function RecipeDetail() {
 
   return (
     <div className="h-wrap h-page h-page-with-cta">
-      <div className="h-crumbs">
+      <div className="h-crumbs h-recipe-toolbar">
         <Link className="h-back" to="/recipes">
           <Icon name="chevL" />
           All recipes
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div className="h-recipe-toolbar-actions">
           <button
             type="button"
             className="h-btn h-btn-ghost h-btn-sm"
             onClick={() => void toggleFavorite(recipe)}
             aria-pressed={fav}
+            aria-label={fav ? 'Remove from saved recipes' : 'Save recipe'}
           >
             <Icon name="heart" />
-            {fav ? 'Saved' : 'Save recipe'}
+            <span className="h-toolbar-label-long">{fav ? 'Saved' : 'Save recipe'}</span>
+            <span className="h-toolbar-label-short">{fav ? 'Saved' : 'Save'}</span>
           </button>
           {canEdit && (
             <>
@@ -162,15 +164,26 @@ export default function RecipeDetail() {
                 className="h-btn h-btn-ghost h-btn-sm"
                 onClick={() => setImageDialogOpen(true)}
                 title={recipe.source_url ? 'Fetch a fresh cover image from the original source' : 'No source URL saved for this recipe'}
+                aria-label={recipe.cover_image ? 'Re-import cover image' : 'Find cover image'}
               >
                 <Icon name="image" />
-                {recipe.cover_image ? 'Re-import cover' : 'Find cover image'}
+                <span className="h-toolbar-label-long">{recipe.cover_image ? 'Re-import cover' : 'Find cover image'}</span>
+                <span className="h-toolbar-label-short">Cover</span>
               </button>
-              <Link className="h-btn h-btn-ghost h-btn-sm" to={`/recipes/${recipe.id}/edit`}>
+              <Link
+                className="h-btn h-btn-ghost h-btn-sm"
+                to={`/recipes/${recipe.id}/edit`}
+                aria-label="Edit recipe"
+              >
                 <Icon name="edit" />
                 Edit
               </Link>
-              <button type="button" className="h-btn h-btn-danger h-btn-sm" onClick={() => setDeleteOpen(true)}>
+              <button
+                type="button"
+                className="h-btn h-btn-danger h-btn-sm"
+                onClick={() => setDeleteOpen(true)}
+                aria-label="Delete recipe"
+              >
                 <Icon name="trash" />
                 Delete
               </button>
