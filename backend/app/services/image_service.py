@@ -54,19 +54,26 @@ async def save_uploaded_image(file: UploadFile) -> Optional[str]:
     return f"/uploads/{filename}"
 
 
-async def save_image_from_url(image_url: str) -> Optional[str]:
+async def save_image_from_url(image_url: str, referer: Optional[str] = None) -> Optional[str]:
     """Download image from URL and save to uploads; return relative path or None."""
-    if not image_url or not image_url.startswith("http"):
+    if not image_url or not image_url.startswith(("http://", "https://")):
         return None
     ensure_upload_dir()
-    ext = Path(image_url).suffix.lower().split("?")[0]
+    # Parse the URL path (not the whole URL) so query strings don't confuse the suffix.
+    ext = Path(image_url.split("?", 1)[0]).suffix.lower()
     if ext not in settings.allowed_image_extensions:
         ext = ".jpg"
     filename = f"{uuid.uuid4()}{ext}"
     file_path = Path(settings.upload_dir) / filename
+    headers = {
+        "User-Agent": "Mozilla/5.0 (compatible; HearthRecipeApp/1.0; +https://recipes.ereshchenko.com)",
+        "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+    }
+    if referer and referer.startswith(("http://", "https://")):
+        headers["Referer"] = referer
     try:
         async with httpx.AsyncClient() as client:
-            response = await client.get(image_url, timeout=15.0, follow_redirects=True)
+            response = await client.get(image_url, timeout=20.0, follow_redirects=True, headers=headers)
             response.raise_for_status()
             content = response.content
         async with aiofiles.open(file_path, "wb") as f:

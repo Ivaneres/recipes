@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, func, cast, String
 from app.database import get_db
 from app.api.dependencies import get_current_user, get_current_admin_user, get_current_user_optional
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.models.recipe import Recipe, RecipeTag
 from app.models.favorite import Favorite
 from app.schemas.recipe import (
@@ -14,6 +14,8 @@ from app.schemas.recipe import (
     ParseIngredientsRequest,
     ImportConfirmRequest,
     Ingredient,
+    SourceImagesResponse,
+    ReimportImageRequest,
 )
 from app.services.image_service import save_uploaded_image, save_image_from_url
 from app.services.recipe_service import serialize_recipe, serialize_recipes, get_rating_stats, get_favorite_ids
@@ -116,6 +118,85 @@ def get_recipe(
     stats = get_rating_stats(db, [recipe.id]).get(recipe.id)
     fav_ids = get_favorite_ids(db, current_user, [recipe.id])
     return serialize_recipe(recipe, stats, recipe.id in fav_ids)
+
+
+def _get_editable_recipe(recipe_id: int, db: Session, current_user: User) -> Recipe:
+    recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
+    if not recipe:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipe not found")
+    if recipe.created_by != current_user.id and current_user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not enough permissions")
+    return recipe
+
+
+@router.get("/{recipe_id}/source-images", response_model=SourceImagesResponse)
+async def get_recipe_source_images(
+    recipe_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Fetch candidate cover images from the recipe's saved source URL."""
+    recipe = _get_editable_recipe(recipe_id, db, current_user)
+    if not recipe.source_url:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This recipe has no source URL saved.",
+        )
+    preview = await extract_recipe_preview_from_url(recipe.source_url)
+    if not preview:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not read images from the original source page.",
+        )
+    urls = [u for u in (preview.get("image_urls") or []) if isinstance(u, str) and u.startswith(("http://", "https://"))]
+    # Preserve order while removing duplicates.
+    image_urls = list(dict.fromkeys(urls))[:24]
+    return {"source_url": recipe.source_url, "image_urls": image_urls}
+
+
+@router.post("/{recipe_id}/reimport-image", response_model=RecipeResponse)
+async def reimport_recipe_image(
+    recipe_id: int,
+    body: ReimportImageRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Download a source image (or the first candidate) and set it as the recipe cover."""
+    recipe = _get_editable_recipe(recipe_id, db, current_user)
+    if not recipe.source_url:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This recipe has no source URL saved.",
+        )
+
+    image_url = str(body.image_url) if body.image_url else None
+    if not image_url:
+        preview = await extract_recipe_preview_from_url(recipe.source_url)
+        if not preview:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Could not read images from the original source page.",
+            )
+        candidates = [
+            u for u in (preview.get("image_urls") or []) if isinstance(u, str) and u.startswith(("http://", "https://"))
+        ]
+        if not candidates:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No images were found on the original source page.",
+            )
+        image_url = candidates[0]
+
+    cover_path = await save_image_from_url(image_url, referer=recipe.source_url)
+    if not cover_path:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not download that image. Try another candidate or upload a cover manually.",
+        )
+    recipe.cover_image = cover_path
+    db.commit()
+    db.refresh(recipe)
+    return serialize_recipes(db, [recipe], current_user)[0]
 
 
 @router.post("", response_model=RecipeResponse, status_code=status.HTTP_201_CREATED)

@@ -4,6 +4,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import RichTextEditor from '../components/RichTextEditor';
 import { Icon } from '../components/hearth/Icon';
+import { SourceImageDialog } from '../components/hearth/SourceImageDialog';
 import { handleImageError, resolveImageUrl } from '../utils/imageUrl';
 import { useToast } from '../components/ui/Toast';
 import type { Ingredient, Recipe } from '../types/recipe';
@@ -48,6 +49,7 @@ export default function RecipeEdit() {
   const [loadingRecipe, setLoadingRecipe] = useState(!isNew);
   const [error, setError] = useState('');
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [imageDialogOpen, setImageDialogOpen] = useState(false);
 
   useEffect(() => {
     if (isNew) return;
@@ -250,6 +252,17 @@ export default function RecipeEdit() {
                       className="h-sr"
                     />
                   </label>
+                  {!isNew && (
+                    <button
+                      type="button"
+                      className="h-btn h-btn-ghost h-btn-sm"
+                      onClick={() => setImageDialogOpen(true)}
+                      title="Uses the saved source URL — save first if you just changed it"
+                    >
+                      <Icon name="image" />
+                      Fetch from source
+                    </button>
+                  )}
                   {coverImage && (
                     <button type="button" className="h-btn h-btn-danger h-btn-sm" onClick={() => setCoverImage(null)}>
                       Remove
@@ -444,6 +457,18 @@ export default function RecipeEdit() {
             </button>
           </div>
         </form>
+      )}
+
+      {!isNew && id && (
+        <SourceImageDialog
+          open={imageDialogOpen}
+          recipe={{ id: Number(id), title, cover_image: coverImage, source_url: sourceUrl || null }}
+          onClose={() => setImageDialogOpen(false)}
+          onUpdated={(updated) => {
+            setCoverImage(updated.cover_image || null);
+            push({ kind: 'success', title: 'Cover updated', message: 'The new image was downloaded from the original source.' });
+          }}
+        />
       )}
     </div>
   );

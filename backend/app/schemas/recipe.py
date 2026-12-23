@@ -79,3 +79,13 @@ class RecipeResponse(RecipeBase):
 
 class Recipe(RecipeResponse):
     pass
+
+
+class SourceImagesResponse(BaseModel):
+    source_url: str
+    image_urls: List[str] = []
+
+
+class ReimportImageRequest(BaseModel):
+    # When omitted the server picks the first candidate found on the source page.
+    image_url: Optional[HttpUrl] = None

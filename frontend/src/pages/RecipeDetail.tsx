@@ -6,7 +6,9 @@ import { useAuth } from '../context/AuthContext';
 import { useFavorites } from '../context/FavoritesContext';
 import AdminFeatures, { RecipeInteractions } from '../components/AdminFeatures';
 import { Icon } from '../components/hearth/Icon';
+import { SourceImageDialog } from '../components/hearth/SourceImageDialog';
 import { Dialog } from '../components/ui/Dialog';
+import { useToast } from '../components/ui/Toast';
 import { handleImageError, resolveImageUrl } from '../utils/imageUrl';
 import { clearCookProgress } from '../utils/cookStorage';
 import { extractSteps } from '../utils/recipeSteps';
@@ -56,8 +58,10 @@ export default function RecipeDetail() {
   const [loadError, setLoadError] = useState(false);
   const [scale, setScale] = useState(1);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const { isAdmin, isGuest, user } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { push } = useToast();
 
   useEffect(() => {
     let canceled = false;
@@ -153,6 +157,15 @@ export default function RecipeDetail() {
           </button>
           {canEdit && (
             <>
+              <button
+                type="button"
+                className="h-btn h-btn-ghost h-btn-sm"
+                onClick={() => setImageDialogOpen(true)}
+                title={recipe.source_url ? 'Fetch a fresh cover image from the original source' : 'No source URL saved for this recipe'}
+              >
+                <Icon name="image" />
+                {recipe.cover_image ? 'Re-import cover' : 'Find cover image'}
+              </button>
               <Link className="h-btn h-btn-ghost h-btn-sm" to={`/recipes/${recipe.id}/edit`}>
                 <Icon name="edit" />
                 Edit
@@ -176,6 +189,16 @@ export default function RecipeDetail() {
         onConfirm={() => {
           setDeleteOpen(false);
           void handleDelete();
+        }}
+      />
+
+      <SourceImageDialog
+        open={imageDialogOpen}
+        recipe={recipe}
+        onClose={() => setImageDialogOpen(false)}
+        onUpdated={(updated) => {
+          setRecipe(updated);
+          push({ kind: 'success', title: 'Cover updated', message: 'The new image is now saved on this recipe.' });
         }}
       />
 

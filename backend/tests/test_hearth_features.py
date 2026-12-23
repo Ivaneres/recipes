@@ -115,6 +115,93 @@ def test_private_recipes_cannot_be_favorited_by_others(client: TestClient):
     assert client.post(f"/api/favorites/{recipe['id']}", headers=other).status_code == 404
 
 
+def test_source_image_candidates_and_reimport(client: TestClient, monkeypatch):
+    import app.api.routes.recipes as recipe_routes
+
+    headers = _headers(client, "importer")
+    recipe = _create_recipe(client, headers, source_url="https://example.com/recipe")
+    rid = recipe["id"]
+
+    async def fake_preview(url: str):
+        assert url == "https://example.com/recipe"
+        return {
+            "image_urls": [
+                "https://cdn.example.com/first.jpg?w=1200",
+                "https://cdn.example.com/second.webp",
+                "https://cdn.example.com/first.jpg?w=1200",
+            ],
+            "recipe": {},
+        }
+
+    saved_calls = []
+
+    async def fake_save(url: str, referer=None):
+        saved_calls.append((url, referer))
+        return "/uploads/reimported-cover.jpg"
+
+    monkeypatch.setattr(recipe_routes, "extract_recipe_preview_from_url", fake_preview)
+    monkeypatch.setattr(recipe_routes, "save_image_from_url", fake_save)
+
+    candidates = client.get(f"/api/recipes/{rid}/source-images", headers=headers)
+    assert candidates.status_code == 200
+    assert candidates.json()["image_urls"] == [
+        "https://cdn.example.com/first.jpg?w=1200",
+        "https://cdn.example.com/second.webp",
+    ]
+
+    chosen = client.post(
+        f"/api/recipes/{rid}/reimport-image",
+        json={"image_url": "https://cdn.example.com/second.webp"},
+        headers=headers,
+    )
+    assert chosen.status_code == 200, chosen.text
+    assert chosen.json()["cover_image"] == "/uploads/reimported-cover.jpg"
+    assert saved_calls[-1] == ("https://cdn.example.com/second.webp", "https://example.com/recipe")
+
+    auto = client.post(f"/api/recipes/{rid}/reimport-image", json={}, headers=headers)
+    assert auto.status_code == 200
+    assert saved_calls[-1][0] == "https://cdn.example.com/first.jpg?w=1200"
+
+    other = _headers(client, "stranger")
+    assert client.get(f"/api/recipes/{rid}/source-images", headers=other).status_code == 403
+    assert client.post(f"/api/recipes/{rid}/reimport-image", json={}, headers=other).status_code == 403
+    assert client.get(f"/api/recipes/{rid}/source-images").status_code == 401
+
+
+def test_source_images_errors_are_clear(client: TestClient, monkeypatch):
+    import app.api.routes.recipes as recipe_routes
+
+    headers = _headers(client, "imageowner")
+    no_source = _create_recipe(client, headers, title="No source")
+    missing = client.get(f"/api/recipes/{no_source['id']}/source-images", headers=headers)
+    assert missing.status_code == 400
+    assert "no source url" in missing.json()["detail"].lower()
+
+    with_source = _create_recipe(client, headers, title="With source", source_url="https://example.com/r")
+
+    async def broken_preview(url: str):
+        return None
+
+    monkeypatch.setattr(recipe_routes, "extract_recipe_preview_from_url", broken_preview)
+    failed = client.get(f"/api/recipes/{with_source['id']}/source-images", headers=headers)
+    assert failed.status_code == 502
+
+    async def preview(url: str):
+        return {"image_urls": ["https://cdn.example.com/a.jpg"], "recipe": {}}
+
+    async def failed_save(url: str, referer=None):
+        return None
+
+    monkeypatch.setattr(recipe_routes, "extract_recipe_preview_from_url", preview)
+    monkeypatch.setattr(recipe_routes, "save_image_from_url", failed_save)
+    bad_download = client.post(
+        f"/api/recipes/{with_source['id']}/reimport-image",
+        json={"image_url": "https://cdn.example.com/a.jpg"},
+        headers=headers,
+    )
+    assert bad_download.status_code == 400
+
+
 def test_additive_migration_preserves_rows_and_makes_backup(tmp_path):
     db_path = tmp_path / "legacy.db"
     engine = create_engine(f"sqlite:///{db_path}")
