@@ -29,6 +29,7 @@ export default function RecipeImport() {
   const [url, setUrl] = React.useState('');
   const [isPrivate, setIsPrivate] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
+  const [loadingElapsed, setLoadingElapsed] = React.useState(0);
   const [error, setError] = React.useState('');
   const [step, setStep] = React.useState<1 | 2>(1);
   const [previewData, setPreviewData] = React.useState<PreviewData | null>(null);
@@ -49,6 +50,24 @@ export default function RecipeImport() {
     'quantity_unit_name'
   );
   const [parsingIngredients, setParsingIngredients] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!loading) {
+      setLoadingElapsed(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setLoadingElapsed((seconds) => seconds + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [loading]);
+
+  const loadingStatus =
+    loadingElapsed < 4
+      ? 'Attempting to load the recipe page…'
+      : loadingElapsed < 12
+        ? 'The site is taking a while. We may retry automatically if it blocks or stalls the request…'
+        : 'Still trying — we retry up to 3 times with a short pause between attempts. This can take up to a minute.';
 
   const handleFetchPreview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,7 +95,7 @@ export default function RecipeImport() {
       setError(
         typeof detail === 'string'
           ? detail
-          : 'Could not extract recipe from URL. Try another URL or create the recipe manually.'
+          : 'Could not extract recipe from URL after several attempts. Try another URL or create the recipe manually.'
       );
     } finally {
       setLoading(false);
@@ -212,7 +231,7 @@ export default function RecipeImport() {
             </label>
             <div className="h-form-actions" style={{ marginTop: 4 }}>
               <button type="submit" className="h-btn h-btn-primary h-btn-lg" disabled={loading || !url.trim()}>
-                {loading ? 'Loading preview…' : 'Next: Preview'}
+                {loading ? 'Fetching recipe…' : 'Next: Preview'}
                 <Icon name="arrowR" />
               </button>
               <Link to="/add" className="h-btn h-btn-ghost h-btn-lg">
@@ -220,6 +239,18 @@ export default function RecipeImport() {
               </Link>
             </div>
           </form>
+          {loading && (
+            <div className="h-tip-box" role="status" aria-live="polite" style={{ marginTop: 16 }}>
+              <Icon name="leaf" />
+              <div>
+                <strong>Fetching the recipe page…</strong>
+                <div>{loadingStatus}</div>
+                <div style={{ marginTop: 4, color: 'var(--muted)', fontSize: 13 }}>
+                  Some recipe sites temporarily block automated requests. We retry up to 3 times before giving up.
+                </div>
+              </div>
+            </div>
+          )}
           <div className="h-tip-box" style={{ marginTop: 20 }}>
             <Icon name="leaf" />
             <div>

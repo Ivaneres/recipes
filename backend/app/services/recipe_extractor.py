@@ -1,4 +1,5 @@
 from typing import Optional, Dict, List, Tuple, Any
+import asyncio
 import html
 import httpx
 from bs4 import BeautifulSoup
@@ -28,34 +29,109 @@ DEFAULT_HTTP_HEADERS = {
 }
 
 
-async def _fetch_html(url: str) -> Optional[str]:
-    """Fetch a recipe page as decoded HTML.
+FETCH_MAX_ATTEMPTS = 3
+# Delay before the 2nd and 3rd attempt (exponential-ish backoff).
+FETCH_RETRY_BACKOFF_SECONDS = (1.0, 2.0)
+# Statuses that are commonly transient or bot-protection challenges worth retrying.
+_RETRYABLE_STATUS_CODES = frozenset({403, 408, 425, 429})
+
+
+class PageFetchError(Exception):
+    """Raised when fetching a source page fails after all retry attempts."""
+
+    def __init__(
+        self,
+        url: str,
+        attempts: int,
+        status_code: Optional[int] = None,
+        reason: Optional[str] = None,
+    ):
+        self.url = url
+        self.attempts = attempts
+        self.status_code = status_code
+        self.reason = reason
+        super().__init__(self.user_detail)
+
+    @property
+    def user_detail(self) -> str:
+        attempts_word = "attempt" if self.attempts == 1 else "attempts"
+        if self.status_code in (403, 429):
+            return (
+                f"The recipe site blocked the automatic request (HTTP {self.status_code}) "
+                f"after {self.attempts} {attempts_word}. "
+                "Please try again in a moment, or add the recipe manually."
+            )
+        status_part = f" (HTTP {self.status_code})" if self.status_code else ""
+        return (
+            f"Could not reach the recipe site{status_part} after {self.attempts} {attempts_word}. "
+            "Please try again in a moment, or add the recipe manually."
+        )
+
+
+def _is_retryable_status(status_code: Optional[int]) -> bool:
+    # A missing status means a network/timeout error, which is also worth retrying.
+    if status_code is None:
+        return True
+    return status_code in _RETRYABLE_STATUS_CODES or status_code >= 500
+
+
+def _exception_status_code(exc: Exception) -> Optional[int]:
+    response = getattr(exc, "response", None)
+    return getattr(response, "status_code", None)
+
+
+async def _fetch_html_once(url: str, headers: Dict[str, str]) -> str:
+    if CurlCffiAsyncSession is not None:
+        async with CurlCffiAsyncSession(impersonate="chrome") as client:
+            response = await client.get(url, headers=headers, timeout=15, allow_redirects=True)
+            response.raise_for_status()
+            return response.text
+
+    async with httpx.AsyncClient(headers=headers) as client:
+        response = await client.get(url, timeout=15.0, follow_redirects=True)
+        response.raise_for_status()
+        return response.text
+
+
+async def _fetch_html(url: str) -> str:
+    """Fetch a recipe page as decoded HTML with retries/backoff.
 
     Recipe sites commonly sit behind Cloudflare bot protection that rejects plain
     HTTP clients even when browser-like headers are sent (TLS fingerprint mismatch).
     Prefer curl_cffi with Chrome impersonation (same approach as diet-tracker's
     providers/fetch.py), falling back to httpx when curl_cffi is unavailable.
+
+    Cloudflare challenge decisions are per-request and can fail intermittently, so
+    transient failures are retried up to FETCH_MAX_ATTEMPTS times with backoff.
+    Raises PageFetchError if every attempt fails.
     """
     headers = {k: v for k, v in DEFAULT_HTTP_HEADERS.items() if k.lower() != "accept-encoding"}
+    last_status: Optional[int] = None
+    last_reason: Optional[str] = None
 
-    if CurlCffiAsyncSession is not None:
+    for attempt in range(1, FETCH_MAX_ATTEMPTS + 1):
         try:
-            async with CurlCffiAsyncSession(impersonate="chrome") as client:
-                response = await client.get(url, headers=headers, timeout=20, allow_redirects=True)
-                response.raise_for_status()
-                return response.text
+            return await _fetch_html_once(url, headers)
         except Exception as e:
-            print(f"curl_cffi fetch failed for {url}: {e}")
-            return None
+            last_status = _exception_status_code(e)
+            last_reason = str(e) or type(e).__name__
+            print(
+                f"Fetch attempt {attempt}/{FETCH_MAX_ATTEMPTS} failed for {url}: "
+                f"{last_reason}"
+            )
+            if attempt < FETCH_MAX_ATTEMPTS and _is_retryable_status(last_status):
+                delay = FETCH_RETRY_BACKOFF_SECONDS[min(attempt - 1, len(FETCH_RETRY_BACKOFF_SECONDS) - 1)]
+                print(f"Retrying {url} in {delay:.1f}s...")
+                await asyncio.sleep(delay)
+                continue
+            break
 
-    try:
-        async with httpx.AsyncClient(headers=headers) as client:
-            response = await client.get(url, timeout=15.0, follow_redirects=True)
-            response.raise_for_status()
-            return response.text
-    except Exception as e:
-        print(f"Error fetching URL: {e}")
-        return None
+    raise PageFetchError(
+        url=url,
+        attempts=attempt,
+        status_code=last_status,
+        reason=last_reason,
+    )
 
 
 # Phrases that indicate article prose rather than recipe steps (used to auto-trim instructions_raw for new sites)
@@ -178,7 +254,11 @@ def _extract_from_page(soup: BeautifulSoup, html_content: str, url: str) -> Tupl
 
 async def extract_recipe_from_url(url: str) -> Optional[RecipeCreate]:
     """Extract recipe data from a URL with multiple fallback strategies"""
-    html_content = await _fetch_html(url)
+    try:
+        html_content = await _fetch_html(url)
+    except PageFetchError as e:
+        print(f"Failed to fetch recipe from {url}: {e}")
+        return None
     if not html_content:
         return None
     soup = BeautifulSoup(html_content, 'html.parser')
@@ -1367,8 +1447,9 @@ def _get_image_urls_from_soup(soup: BeautifulSoup, base_url: str) -> List[str]:
 
 async def extract_recipe_preview_from_url(url: str) -> Optional[Dict]:
     """
-    Fetch URL once and return recipe + raw_ingredient_lines + image_urls for the import preview screen.
+    Fetch URL and return recipe + raw_ingredient_lines + image_urls for the import preview screen.
     Returns a dict compatible with RecipeImportPreview schema.
+    Raises PageFetchError if the page could not be fetched after retries.
     """
     html_content = await _fetch_html(url)
     if not html_content:

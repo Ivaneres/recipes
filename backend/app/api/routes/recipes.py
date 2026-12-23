@@ -23,6 +23,7 @@ from app.services.recipe_extractor import (
     extract_recipe_from_url,
     extract_recipe_preview_from_url,
     parse_ingredient_lines,
+    PageFetchError,
 )
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
@@ -142,7 +143,10 @@ async def get_recipe_source_images(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This recipe has no source URL saved.",
         )
-    preview = await extract_recipe_preview_from_url(recipe.source_url)
+    try:
+        preview = await extract_recipe_preview_from_url(recipe.source_url)
+    except PageFetchError as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=e.user_detail)
     if not preview:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -171,7 +175,10 @@ async def reimport_recipe_image(
 
     image_url = str(body.image_url) if body.image_url else None
     if not image_url:
-        preview = await extract_recipe_preview_from_url(recipe.source_url)
+        try:
+            preview = await extract_recipe_preview_from_url(recipe.source_url)
+        except PageFetchError as e:
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=e.user_detail)
         if not preview:
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
@@ -329,11 +336,14 @@ async def import_preview(
     current_user: User = Depends(get_current_user),
 ):
     """Fetch URL and return parsed recipe plus raw ingredient lines and image URLs for the preview screen."""
-    preview = await extract_recipe_preview_from_url(url)
+    try:
+        preview = await extract_recipe_preview_from_url(url)
+    except PageFetchError as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=e.user_detail)
     if not preview:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Could not extract recipe from URL",
+            detail="Could not extract recipe from URL. The page loaded, but no recipe data was found.",
         )
     return preview
 
