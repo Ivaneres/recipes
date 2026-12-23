@@ -20,34 +20,34 @@ import {
   totalTimeMinutes,
 } from '../utils/recipeDisplay';
 import type { Ingredient, Recipe } from '../types/recipe';
+import { findIngredientMatches } from '../utils/ingredientMatch';
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** Highlight ingredient mentions inside a plain-text step. */
-function highlightIngredients(text: string, ingredients: Ingredient[]): ReactNode[] {
-  const patterns = new Set<string>();
-  for (const ing of ingredients) {
-    const name = ing.name.trim();
-    const core = name.replace(/\([^)]*\)/g, '').split(/\s+-\s+/)[0].trim();
-    const words = core.split(/\s+/).filter((w) => w.length >= 2 && !/^\d/.test(w));
-    for (const candidate of [name, core, words[0], words[words.length - 1]]) {
-      if (candidate && candidate.length >= 3) patterns.add(candidate);
-    }
-  }
-  const sorted = [...patterns].sort((a, b) => b.length - a.length);
-  if (!sorted.length) return [text];
-  const regex = new RegExp(`(${sorted.map(escapeRegex).join('|')})`, 'gi');
-  return text.split(regex).map((part, index) =>
-    index % 2 === 1 ? (
-      <span key={index} className="ingredient-highlight">
-        {part}
+/** Highlight ingredient mentions inside a plain-text step and attach scaled quantity tooltips. */
+function highlightIngredients(text: string, ingredients: Ingredient[], scaleFactor: number): ReactNode[] {
+  if (!ingredients.length) return [text];
+  const matches = findIngredientMatches(text, ingredients);
+  const segments: ReactNode[] = [];
+  let last = 0;
+  matches.forEach((m, keyIndex) => {
+    if (m.start > last) segments.push(text.slice(last, m.start));
+    const display = splitIngredientDisplay(m.ingredient, scaleFactor).amount.trim();
+    const name = (m.ingredient.name || '').trim();
+    const tooltipText = display || name;
+    segments.push(
+      <span
+        key={`step-ing-${keyIndex}`}
+        className="ingredient-highlight"
+        data-ingredient-display={display}
+        data-ingredient-name={name}
+        title={tooltipText || undefined}
+      >
+        {text.slice(m.start, m.end)}
       </span>
-    ) : (
-      part
-    )
-  );
+    );
+    last = m.end;
+  });
+  if (last < text.length) segments.push(text.slice(last));
+  return segments;
 }
 
 export default function RecipeDetail() {
@@ -59,6 +59,7 @@ export default function RecipeDetail() {
   const [scale, setScale] = useState(1);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const [tooltip, setTooltip] = useState<{ display: string; x: number; y: number } | null>(null);
   const { isAdmin, isGuest, user } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { push } = useToast();
@@ -319,13 +320,24 @@ export default function RecipeDetail() {
             </span>
           </div>
           {steps.length > 0 ? (
-            <ol className="h-step-preview">
+            <ol
+              className="h-step-preview"
+              onMouseMove={(e) => {
+                const el = (e.target as HTMLElement).closest?.('.ingredient-highlight') as HTMLElement | null;
+                const display = el?.getAttribute('data-ingredient-display') ?? '';
+                const name = el?.getAttribute('data-ingredient-name') ?? '';
+                const text = display.trim() || name.trim();
+                if (text) setTooltip({ display: text, x: e.clientX, y: e.clientY });
+                else setTooltip(null);
+              }}
+              onMouseLeave={() => setTooltip(null)}
+            >
               {steps.map((step, idx) => {
                 const timer = parseStepTimer(step);
                 return (
                   <li key={idx}>
                     <div>
-                      <p>{highlightIngredients(step, ingredients)}</p>
+                      <p>{highlightIngredients(step, ingredients, scale)}</p>
                       {timer && (
                         <span className="h-timer-chip">
                           <Icon name="timer" />
@@ -376,6 +388,19 @@ export default function RecipeDetail() {
           {cookLabel}
         </button>
       </div>
+
+      {tooltip && (
+        <div
+          className="h-ingredient-tooltip"
+          role="tooltip"
+          style={{
+            left: Math.min(tooltip.x + 12, window.innerWidth - 160),
+            top: Math.max(8, tooltip.y - 38),
+          }}
+        >
+          {tooltip.display}
+        </div>
+      )}
     </div>
   );
 }

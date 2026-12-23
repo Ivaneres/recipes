@@ -113,6 +113,7 @@
     background: linear-gradient(to bottom, transparent 62%, rgba(191, 79, 43, 0.2) 62%);
     border-radius: 2px;
     padding: 0 1px;
+    cursor: help;
   }
   .ingredient-highlight:hover {
     background: linear-gradient(to bottom, transparent 55%, rgba(191, 79, 43, 0.32) 55%);

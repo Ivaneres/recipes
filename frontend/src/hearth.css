@@ -992,6 +992,21 @@
   color: #44463c;
   margin: 0;
 }
+.h-ingredient-tooltip {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  background: rgb(var(--text));
+  color: var(--paper);
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.5);
+  animation: hfade 0.12s ease;
+}
 .h-timer-chip {
   display: inline-flex;
   align-items: center;
