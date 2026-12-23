@@ -24,6 +24,12 @@ describe('getImageUrl', () => {
     const result = getImageUrl('uploads/foo.png')
     expect(result).toContain('/uploads/foo.png')
   })
+
+  it('does not strip /api from an api.* hostname in production', () => {
+    expect(getImageUrl('/uploads/abc.jpg', 'https://api.ereshchenko.com/api')).toBe(
+      'https://api.ereshchenko.com/uploads/abc.jpg'
+    )
+  })
 })
 
 describe('fixImageUrls', () => {
@@ -48,5 +54,11 @@ describe('fixImageUrls', () => {
   it('leaves other content unchanged', () => {
     const html = '<p>Hello</p><img src="/uploads/a.jpg">'
     expect(fixImageUrls(html)).toContain('<p>Hello</p>')
+  })
+
+  it('keeps the api.* hostname intact in production HTML content', () => {
+    expect(fixImageUrls('<img src="/uploads/a.jpg">', 'https://api.ereshchenko.com/api')).toContain(
+      'src="https://api.ereshchenko.com/uploads/a.jpg"'
+    )
   })
 })

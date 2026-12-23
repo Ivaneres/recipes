@@ -4,6 +4,7 @@ import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import { useEffect, useState } from 'react';
 import api from '../services/api';
+import { apiOrigin } from '../utils/imageUrl';
 
 interface RichTextEditorProps {
   content: string;
@@ -48,7 +49,7 @@ export default function RichTextEditor({ content, onChange, placeholder }: RichT
       let fullUrl = imageUrl;
       if (!imageUrl.startsWith('http')) {
         const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
-        fullUrl = `${apiBaseUrl.replace('/api', '')}${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
+        fullUrl = `${apiOrigin(apiBaseUrl)}${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
       }
       editor.chain().focus().setImage({ src: fullUrl }).run();
     } catch (error) {
