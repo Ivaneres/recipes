@@ -139,7 +139,7 @@ export default function RecipeDetail() {
   const cookLabel = progress?.complete ? 'Cook again' : progress ? 'Resume cooking' : 'Start cooking';
 
   return (
-    <div className="h-wrap h-page">
+    <div className="h-wrap h-page h-page-with-cta">
       <div className="h-crumbs">
         <Link className="h-back" to="/recipes">
           <Icon name="chevL" />

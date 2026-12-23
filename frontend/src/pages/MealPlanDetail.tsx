@@ -137,7 +137,7 @@ export default function MealPlanDetail() {
         }}
       />
 
-      <div className="h-detail-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 360px' }}>
+      <div className="h-detail-grid h-plan-grid">
         <div style={{ display: 'grid', gap: 20 }}>
           <section className="h-panel">
             <div className="h-panel-head">
@@ -201,13 +201,15 @@ export default function MealPlanDetail() {
                             .join(' · ')}
                         </small>
                       </div>
-                      <Link to={`/recipes/${recipe.id}/cook`} className="h-btn h-btn-primary h-btn-sm">
-                        <Icon name="play" />
-                        Cook
-                      </Link>
-                      <button type="button" className="h-btn h-btn-ghost h-btn-sm h-btn-icon" onClick={() => setRemoveId(recipe.id)} aria-label={`Remove ${recipe.title} from plan`}>
-                        <Icon name="x" />
-                      </button>
+                      <div className="h-recipe-row-actions">
+                        <Link to={`/recipes/${recipe.id}/cook`} className="h-btn h-btn-primary h-btn-sm">
+                          <Icon name="play" />
+                          Cook
+                        </Link>
+                        <button type="button" className="h-btn h-btn-ghost h-btn-sm h-btn-icon" onClick={() => setRemoveId(recipe.id)} aria-label={`Remove ${recipe.title} from plan`}>
+                          <Icon name="x" />
+                        </button>
+                      </div>
                     </div>
                   );
                 })}

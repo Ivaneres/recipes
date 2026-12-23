@@ -136,7 +136,7 @@ export default function MealPlans() {
           </button>
         </div>
       ) : (
-        <div className="h-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+        <div className="h-grid h-meal-grid">
           {mealPlans.map((mealPlan) => (
             <MealPlanCard key={mealPlan.id} mealPlan={mealPlan} onDelete={(id) => setDeleteId(id)} />
           ))}
