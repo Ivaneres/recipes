@@ -56,7 +56,7 @@ export default function Login() {
 
         <div className="h-login-card">
           <div className="h-login-art">
-            <img src="/images/fallback-cover.svg" alt="" />
+            <img src="/images/signin-hero.jpg" alt="" />
             <div className="h-login-quote">
               <span className="h-eyebrow">A place at the table</span>
               <p>Good food starts with a good recipe.</p>

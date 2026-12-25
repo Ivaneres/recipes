@@ -45,6 +45,13 @@ describe('Login', () => {
     expect(screen.getByRole('button', { name: 'Continue as guest' })).toBeInTheDocument()
   })
 
+  it('uses a real hero photo instead of the fallback cover artwork', () => {
+    renderLogin()
+    const hero = document.querySelector('.h-login-art img')
+    expect(hero).toHaveAttribute('src', '/images/signin-hero.jpg')
+    expect(hero?.getAttribute('src')).not.toContain('fallback-cover')
+  })
+
   it('switches to register form when Register is clicked', async () => {
     renderLogin()
     await userEvent.click(screen.getByRole('button', { name: 'Register' }))

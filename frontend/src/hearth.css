@@ -1660,7 +1660,7 @@
 .h-login-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
 .h-login-card { display: grid; grid-template-columns: 0.95fr 1.05fr; background: var(--paper); border: 1px solid var(--line); border-radius: 30px; overflow: hidden; box-shadow: var(--shadow-card); max-width: 980px; margin: 0 auto; width: 100%; }
 .h-login-art { position: relative; min-height: 560px; background: var(--paper-2); overflow: hidden; }
-.h-login-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.45); transform-origin: 50% 22%; }
+.h-login-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .h-login-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(37, 40, 31, 0.05), rgba(37, 40, 31, 0.8)); }
 .h-login-quote { position: absolute; left: 30px; right: 30px; bottom: 30px; z-index: 1; color: #fff; }
 .h-login-quote .h-eyebrow { color: #f2c879; }
