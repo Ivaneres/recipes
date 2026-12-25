@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   featuredPickLabel,
+  formatDuration,
   matchesFilter,
   parseStepTimer,
   pickFeaturedRecipe,
@@ -21,6 +22,17 @@ describe('recipeDisplay helpers', () => {
     expect(totalTimeMinutes({ prep_time_minutes: 10, cook_time_minutes: 15 })).toBe(25);
     expect(totalTimeMinutes({ prep_time_minutes: null, cook_time_minutes: 20 })).toBe(20);
     expect(totalTimeMinutes({ prep_time_minutes: null, cook_time_minutes: null })).toBeNull();
+  });
+
+  it('formats durations with hours for 60 minutes or more', () => {
+    expect(formatDuration(null)).toBeNull();
+    expect(formatDuration(0)).toBe('0 min');
+    expect(formatDuration(45)).toBe('45 min');
+    expect(formatDuration(59)).toBe('59 min');
+    expect(formatDuration(60)).toBe('1 hr');
+    expect(formatDuration(90)).toBe('1 hr 30 min');
+    expect(formatDuration(125)).toBe('2 hr 5 min');
+    expect(formatDuration(120)).toBe('2 hr');
   });
 
   it('splits scaled ingredient amounts from names', () => {

@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { Recipe } from '../../types/recipe';
 import { useFavorites } from '../../context/FavoritesContext';
 import {
+  formatDuration,
   getCardProgress,
   stripHtml,
   totalTimeMinutes,
@@ -15,7 +16,7 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
   const navigate = useNavigate();
   const fav = isFavorite(recipe.id);
   const progress = getCardProgress(recipe);
-  const time = totalTimeMinutes(recipe);
+  const time = formatDuration(totalTimeMinutes(recipe));
   const description = stripHtml(recipe.description);
   const metaTag = recipe.tags?.[0];
 
@@ -36,7 +37,7 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
         {time != null && (
           <span className="h-pill-time">
             <Icon name="clock" />
-            {time} min
+            {time}
           </span>
         )}
       </Link>

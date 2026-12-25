@@ -5,7 +5,7 @@ import { Icon } from '../components/hearth/Icon';
 import { Dialog } from '../components/ui/Dialog';
 import { useToast } from '../components/ui/Toast';
 import { handleImageError, resolveImageUrl } from '../utils/imageUrl';
-import { formatAmount, totalTimeMinutes } from '../utils/recipeDisplay';
+import { formatAmount, formatDuration, totalTimeMinutes } from '../utils/recipeDisplay';
 import type { Recipe } from '../types/recipe';
 
 interface MealPlanSummary {
@@ -185,7 +185,7 @@ export default function MealPlanDetail() {
             ) : (
               <div>
                 {recipes.map((recipe) => {
-                  const time = totalTimeMinutes(recipe);
+                  const time = formatDuration(totalTimeMinutes(recipe));
                   return (
                     <div key={recipe.id} className="h-recipe-row">
                       <Link to={`/recipes/${recipe.id}`} style={{ flex: 'none' }}>
@@ -196,7 +196,7 @@ export default function MealPlanDetail() {
                           <Link to={`/recipes/${recipe.id}`}>{recipe.title}</Link>
                         </strong>
                         <small>
-                          {[time != null ? `${time} min` : null, recipe.servings != null ? `Serves ${recipe.servings}` : null, recipe.difficulty]
+                          {[time, recipe.servings != null ? `Serves ${recipe.servings}` : null, recipe.difficulty]
                             .filter(Boolean)
                             .join(' · ')}
                         </small>
@@ -230,12 +230,12 @@ export default function MealPlanDetail() {
                   <span style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>Recipes</span>
                 </div>
                 <div style={{ background: 'var(--paper-2)', borderRadius: 16, padding: '12px 14px' }}>
-                  <b style={{ fontFamily: 'var(--font-display)', fontSize: 24, display: 'block' }}>{summary.total_cook_time ?? '—'}</b>
-                  <span style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>Cook min</span>
+                  <b style={{ fontFamily: 'var(--font-display)', fontSize: 24, display: 'block' }}>{formatDuration(summary.total_cook_time) ?? '—'}</b>
+                  <span style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>Cook time</span>
                 </div>
                 <div style={{ background: 'var(--paper-2)', borderRadius: 16, padding: '12px 14px' }}>
-                  <b style={{ fontFamily: 'var(--font-display)', fontSize: 24, display: 'block' }}>{summary.total_prep_time ?? '—'}</b>
-                  <span style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>Prep min</span>
+                  <b style={{ fontFamily: 'var(--font-display)', fontSize: 24, display: 'block' }}>{formatDuration(summary.total_prep_time) ?? '—'}</b>
+                  <span style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>Prep time</span>
                 </div>
                 <div style={{ background: 'var(--paper-2)', borderRadius: 16, padding: '12px 14px' }}>
                   <b style={{ fontFamily: 'var(--font-display)', fontSize: 24, display: 'block' }}>{summary.total_servings ?? '—'}</b>

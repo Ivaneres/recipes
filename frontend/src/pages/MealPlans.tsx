@@ -5,6 +5,7 @@ import { Icon } from '../components/hearth/Icon';
 import { Dialog } from '../components/ui/Dialog';
 import { useToast } from '../components/ui/Toast';
 import { handleImageError, resolveImageUrl } from '../utils/imageUrl';
+import { formatDuration } from '../utils/recipeDisplay';
 import type { Recipe } from '../types/recipe';
 
 interface MealPlan {
@@ -215,8 +216,8 @@ function MealPlanCard({ mealPlan, onDelete }: { mealPlan: MealPlan; onDelete: (i
           {summary && (
             <div className="meta">
               <span><Icon name="book" />{summary.recipe_count} {summary.recipe_count === 1 ? 'recipe' : 'recipes'}</span>
-              {summary.total_prep_time != null && <span><Icon name="clock" />{summary.total_prep_time} min prep</span>}
-              {summary.total_cook_time != null && <span><Icon name="flame" />{summary.total_cook_time} min cook</span>}
+              {summary.total_prep_time != null && <span><Icon name="clock" />{formatDuration(summary.total_prep_time)} prep</span>}
+              {summary.total_cook_time != null && <span><Icon name="flame" />{formatDuration(summary.total_cook_time)} cook</span>}
               {summary.total_servings != null && <span><Icon name="users" />{summary.total_servings} servings</span>}
             </div>
           )}

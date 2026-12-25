@@ -10,6 +10,7 @@ import {
   FILTERS,
   type FilterId,
   featuredPickLabel,
+  formatDuration,
   getCardProgress,
   matchesFilter,
   pickFeaturedRecipe,
@@ -79,7 +80,7 @@ export default function RecipeList() {
   const featured = pickFeaturedRecipe(recipes, now);
   const featuredLabel = featuredPickLabel(now);
   const featuredProgress = featured ? getCardProgress(featured) : null;
-  const featuredTime = featured ? totalTimeMinutes(featured) : null;
+  const featuredTime = featured ? formatDuration(totalTimeMinutes(featured)) : null;
 
   const resumeItem = recipes
     .map((recipe) => {
@@ -133,7 +134,9 @@ export default function RecipeList() {
             <strong>{resumeItem.recipe.title}</strong>
             <div className="h-resume-meta">
               {resumeItem.progress.done} of {resumeItem.progress.total} steps done
-              {totalTimeMinutes(resumeItem.recipe) != null ? ` · ${totalTimeMinutes(resumeItem.recipe)} min total` : ''}
+              {formatDuration(totalTimeMinutes(resumeItem.recipe)) != null
+                ? ` · ${formatDuration(totalTimeMinutes(resumeItem.recipe))} total`
+                : ''}
             </div>
             <div className="h-resume-bar">
               <i style={{ width: `${resumeItem.progress.pct}%` }} />
@@ -160,7 +163,7 @@ export default function RecipeList() {
           </Link>
           <div className="h-feature-body">
             <span className="h-eyebrow">
-              {(featured.tags?.[0] ?? 'Recipe') + (featuredTime != null ? ` · ${featuredTime} minutes` : '')}
+              {(featured.tags?.[0] ?? 'Recipe') + (featuredTime != null ? ` · ${featuredTime}` : '')}
             </span>
             <h2 id="featured-title">{featured.title}</h2>
             <p>{stripHtml(featured.description) || 'A recipe worth gathering around the table for.'}</p>
@@ -180,7 +183,7 @@ export default function RecipeList() {
               {featured.prep_time_minutes != null && featured.cook_time_minutes != null && (
                 <span>
                   <Icon name="clock" />
-                  {featured.prep_time_minutes} min prep · {featured.cook_time_minutes} min cook
+                  {formatDuration(featured.prep_time_minutes)} prep · {formatDuration(featured.cook_time_minutes)} cook
                 </span>
               )}
             </div>

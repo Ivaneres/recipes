@@ -22,6 +22,16 @@ export function totalTimeMinutes(recipe: Pick<Recipe, 'prep_time_minutes' | 'coo
   return parts.reduce((sum, v) => sum + v, 0);
 }
 
+/** Formats a minute count as "45 min", "1 hr", or "1 hr 30 min". */
+export function formatDuration(minutes: number | null | undefined): string | null {
+  if (minutes == null || !Number.isFinite(minutes)) return null;
+  const total = Math.max(0, Math.round(minutes));
+  if (total < 60) return `${total} min`;
+  const hours = Math.floor(total / 60);
+  const mins = total % 60;
+  return mins === 0 ? `${hours} hr` : `${hours} hr ${mins} min`;
+}
+
 export function formatAmount(n: number): string {
   if (!Number.isFinite(n)) return '';
   return n % 1 === 0 ? String(n) : String(Math.round(n * 100) / 100);

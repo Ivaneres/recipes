@@ -13,6 +13,7 @@ import { handleImageError, resolveImageUrl } from '../utils/imageUrl';
 import { clearCookProgress } from '../utils/cookStorage';
 import { extractSteps } from '../utils/recipeSteps';
 import {
+  formatDuration,
   getCardProgress,
   parseStepTimer,
   splitIngredientDisplay,
@@ -98,7 +99,7 @@ export default function RecipeDetail() {
 
   const steps = useMemo(() => extractSteps(recipe?.instructions || ''), [recipe?.instructions]);
   const progress = recipe ? getCardProgress(recipe) : null;
-  const time = recipe ? totalTimeMinutes(recipe) : null;
+  const time = recipe ? formatDuration(totalTimeMinutes(recipe)) : null;
   const description = stripHtml(recipe?.description);
   const isRecipeCreator = !!recipe && !!user && recipe.created_by === user.id;
   const canEdit = !isGuest && (isAdmin || isRecipeCreator);
@@ -285,8 +286,8 @@ export default function RecipeDetail() {
           )}
           <div className="h-stats">
             <div className="h-stat">
-              <b>{time != null ? `${time}` : '—'}</b>
-              <span>minutes</span>
+              <b>{time ?? '—'}</b>
+              <span>total time</span>
             </div>
             <div className="h-stat">
               <b>{recipe.difficulty || '—'}</b>
@@ -405,7 +406,7 @@ export default function RecipeDetail() {
                       {timer && (
                         <span className="h-timer-chip">
                           <Icon name="timer" />
-                          {timer} min timer in cook mode
+                          {formatDuration(timer)} timer in cook mode
                         </span>
                       )}
                     </div>
