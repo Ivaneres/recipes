@@ -1661,9 +1661,8 @@
   .h-page-head { flex-direction: column; align-items: flex-start; gap: 14px; }
   .h-panel { padding: 20px; border-radius: 22px; }
   .h-panel-head h2 { font-size: 23px; }
-  .h-intro { flex-direction: column; align-items: stretch; gap: 20px; padding: 10px 0 24px; }
-  .h-intro h1 { font-size: clamp(35px, 10.5vw, 46px); }
-  .h-intro p { font-size: 14.5px; margin-top: 10px; }
+  .h-intro { flex-direction: column; align-items: stretch; gap: 0; padding: 4px 0 16px; }
+  .h-intro-copy { display: none; }
   .h-searchbox { width: 100%; }
   .h-searchbox kbd { display: none; }
   .h-scope-row { margin-bottom: 18px; }
