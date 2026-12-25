@@ -450,7 +450,7 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
         </section>
       ) : (
         previewData && (
-          <div style={{ display: 'grid', gap: 20 }}>
+          <div style={{ display: 'grid', gap: 20, gridTemplateColumns: 'minmax(0, 1fr)' }}>
             {error && (
               <div className="h-error-box" role="alert">
                 <strong>Something went wrong</strong>

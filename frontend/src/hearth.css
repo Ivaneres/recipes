@@ -252,6 +252,7 @@
   max-width: 58ch;
 }
 .h-panel {
+  min-width: 0;
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 26px;
