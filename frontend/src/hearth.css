@@ -1607,10 +1607,9 @@
   .h-step-preview li::before { font-size: 21px; }
   .h-mobile-cook-cta {
     display: block; position: fixed; left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 70;
-    padding: 10px 16px; background: linear-gradient(180deg, transparent, rgba(246, 240, 230, 0.94) 40%);
-    pointer-events: none;
+    padding: 0 16px; background: transparent; pointer-events: none;
   }
-  .h-mobile-cook-cta .h-btn { width: 100%; pointer-events: auto; box-shadow: 0 14px 30px -12px rgba(159, 62, 32, 0.7); }
+  .h-mobile-cook-cta .h-btn { width: 100%; pointer-events: auto; }
   .h-cook-top-in { padding: 10px 0; gap: 8px; }
   .h-cook-title strong { font-size: 17px; }
   .h-cook-layout { padding: 18px 0 36px; gap: 16px; }

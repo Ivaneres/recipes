@@ -19,6 +19,7 @@ pip install -r requirements.txt
 ```env
 DATABASE_URL=sqlite:///./recipes.db
 SECRET_KEY=your-secret-key-change-in-production
+ACCESS_TOKEN_EXPIRE_MINUTES=43200  # 30 days
 
 # Photo/OCR recipe import (OpenAI vision, same setup as diet-tracker)
 OPENAI_API_KEY=

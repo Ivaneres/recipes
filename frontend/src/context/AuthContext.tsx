@@ -24,9 +24,25 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function readStoredUser(): User | null {
+  try {
+    const raw = localStorage.getItem('user');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as User;
+    if (parsed && typeof parsed.id === 'number' && typeof parsed.username === 'string') {
+      return parsed;
+    }
+  } catch {
+    // Ignore corrupt cached user data; /auth/me will refresh it.
+  }
+  return null;
+}
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Persist login: token and guest flag are stored in localStorage so they survive page refresh and browser close
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() =>
+    localStorage.getItem('token') ? readStoredUser() : null
+  );
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [isGuest, setIsGuest] = useState<boolean>(() => localStorage.getItem('isGuest') === 'true');
   const [isLoading, setIsLoading] = useState(true);
@@ -50,9 +66,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const response = await api.get('/auth/me');
       setUser(response.data);
-    } catch {
-      localStorage.removeItem('token');
-      setToken(null);
+      localStorage.setItem('user', JSON.stringify(response.data));
+    } catch (error) {
+      const status = (error as { response?: { status?: number } } | null)?.response?.status;
+      // Only a real auth rejection should sign the user out. Keep the token on
+      // network errors/5xx so a backend restart or flaky connection doesn't log them out.
+      if (status === 401 || status === 403) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setUser(null);
+        setToken(null);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -62,6 +86,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const response = await api.post('/auth/login', { username, password });
     const { access_token } = response.data;
     localStorage.removeItem('isGuest');
+    localStorage.removeItem('user');
     localStorage.setItem('token', access_token);
     setToken(access_token);
     setIsGuest(false);
@@ -76,6 +101,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const loginAsGuest = () => {
     localStorage.setItem('isGuest', 'true');
     localStorage.removeItem('token');
+    localStorage.removeItem('user');
     setIsGuest(true);
     setToken(null);
     setUser({ id: 0, username: 'Guest', email: '', role: 'reader' });
@@ -84,6 +110,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = () => {
     // Sign out straight into guest browsing so protected pages never bounce to /login.
     localStorage.removeItem('token');
+    localStorage.removeItem('user');
     localStorage.setItem('isGuest', 'true');
     setToken(null);
     setIsGuest(true);

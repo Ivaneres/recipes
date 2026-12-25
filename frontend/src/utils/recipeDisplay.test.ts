@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { matchesFilter, parseStepTimer, splitIngredientDisplay, totalTimeMinutes } from './recipeDisplay';
+import {
+  featuredPickLabel,
+  matchesFilter,
+  parseStepTimer,
+  pickFeaturedRecipe,
+  splitIngredientDisplay,
+  totalTimeMinutes,
+} from './recipeDisplay';
 import type { Recipe } from '../types/recipe';
 
 describe('recipeDisplay helpers', () => {
@@ -29,5 +36,55 @@ describe('recipeDisplay helpers', () => {
     expect(matchesFilter(base, 'Vegetarian')).toBe(false);
     expect(matchesFilter({ ...base, tags: ['vegetarian'] }, 'Vegetarian')).toBe(true);
     expect(matchesFilter({ ...base, cook_time_minutes: 40 }, 'Under 30')).toBe(false);
+  });
+
+  it('labels the featured pick for time of day and weekends', () => {
+    expect(featuredPickLabel(new Date(2026, 11, 24, 9, 0))).toBe('Morning pick');
+    expect(featuredPickLabel(new Date(2026, 11, 24, 12, 0))).toBe('Midday pick');
+    expect(featuredPickLabel(new Date(2026, 11, 24, 16, 0))).toBe('Afternoon pick');
+    expect(featuredPickLabel(new Date(2026, 11, 24, 19, 0))).toBe("Tonight's pick");
+    expect(featuredPickLabel(new Date(2026, 11, 24, 23, 0))).toBe('Late-night pick');
+    expect(featuredPickLabel(new Date(2026, 11, 26, 19, 0))).toBe('Weekend pick');
+  });
+
+  it('varies the featured recipe by day and daypart while staying stable within a slot', () => {
+    const richRecipe = (id: number, tags: string[]): Recipe => ({
+      id,
+      title: `Recipe ${id}`,
+      cover_image: `/images/${id}.jpg`,
+      description: `Description ${id}`,
+      instructions: '1. Prep.\n\n2. Cook.\n\n3. Serve.',
+      difficulty: 'Easy',
+      calories: 400,
+      prep_time_minutes: 10,
+      cook_time_minutes: 20,
+      tags,
+      rating_average: 4,
+      rating_count: 2,
+    });
+    const recipes = [
+      richRecipe(1, ['Dinner', 'Weeknight']),
+      richRecipe(2, ['Dinner']),
+      richRecipe(3, ['Weeknight']),
+      richRecipe(4, ['Breakfast']),
+      richRecipe(5, ['Breakfast']),
+      richRecipe(6, ['Weekend']),
+      richRecipe(7, ['Weekend']),
+    ];
+
+    const evening = new Date(2026, 11, 24, 19, 0);
+    const sameSlotLater = new Date(2026, 11, 24, 21, 0);
+    const nextEvening = new Date(2026, 11, 25, 19, 0);
+    const morning = new Date(2026, 11, 24, 9, 0);
+    const weekend = new Date(2026, 11, 26, 12, 0);
+
+    const eveningPick = pickFeaturedRecipe(recipes, evening);
+    expect(eveningPick).not.toBeNull();
+    expect(['Dinner', 'Weeknight']).toContain(eveningPick?.tags?.[0]);
+    expect(pickFeaturedRecipe(recipes, sameSlotLater)?.id).toBe(eveningPick?.id);
+    expect(pickFeaturedRecipe(recipes, nextEvening)?.id).not.toBe(eveningPick?.id);
+    expect(pickFeaturedRecipe(recipes, morning)?.tags?.[0]).toBe('Breakfast');
+    expect(pickFeaturedRecipe(recipes, weekend)?.tags?.[0]).toBe('Weekend');
+    expect(pickFeaturedRecipe(recipes, evening)?.id).toBe(eveningPick?.id);
   });
 });

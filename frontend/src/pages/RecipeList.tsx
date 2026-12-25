@@ -9,6 +9,7 @@ import type { Recipe } from '../types/recipe';
 import {
   FILTERS,
   type FilterId,
+  featuredPickLabel,
   getCardProgress,
   matchesFilter,
   pickFeaturedRecipe,
@@ -74,7 +75,9 @@ export default function RecipeList() {
     return haystack.includes(query);
   });
 
-  const featured = pickFeaturedRecipe(recipes);
+  const now = new Date();
+  const featured = pickFeaturedRecipe(recipes, now);
+  const featuredLabel = featuredPickLabel(now);
   const featuredProgress = featured ? getCardProgress(featured) : null;
   const featuredTime = featured ? totalTimeMinutes(featured) : null;
 
@@ -152,7 +155,7 @@ export default function RecipeList() {
             />
             <span className="h-feature-badge">
               <Icon name="spark" />
-              Tonight&apos;s pick
+              {featuredLabel}
             </span>
           </Link>
           <div className="h-feature-body">

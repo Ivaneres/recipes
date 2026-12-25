@@ -79,7 +79,70 @@ export function getCardProgress(recipe: Pick<Recipe, 'id' | 'instructions'>): Ca
   };
 }
 
-export function pickFeaturedRecipe(recipes: Recipe[]): Recipe | null {
+export type FeaturedPickSlot = {
+  id: 'morning' | 'midday' | 'afternoon' | 'evening' | 'late' | 'weekend';
+  label: string;
+  order: number;
+  preferredTags: string[];
+};
+
+/** Local time-of-day / weekend context used to label and choose the featured recipe. */
+export function featuredPickSlot(now: Date = new Date()): FeaturedPickSlot {
+  const day = now.getDay();
+  const hour = now.getHours();
+  if (day === 0 || day === 6) {
+    return {
+      id: 'weekend',
+      label: 'Weekend pick',
+      order: 5,
+      preferredTags: ['Weekend', 'Baking'],
+    };
+  }
+  if (hour >= 5 && hour < 11) {
+    return {
+      id: 'morning',
+      label: 'Morning pick',
+      order: 0,
+      preferredTags: ['Breakfast', 'Brunch'],
+    };
+  }
+  if (hour >= 11 && hour < 15) {
+    return {
+      id: 'midday',
+      label: 'Midday pick',
+      order: 1,
+      preferredTags: ['Lunch', 'Dinner', 'No cook', 'Under 30'],
+    };
+  }
+  if (hour >= 15 && hour < 18) {
+    return {
+      id: 'afternoon',
+      label: 'Afternoon pick',
+      order: 2,
+      preferredTags: ['Baking', 'No cook', 'Under 30'],
+    };
+  }
+  if (hour >= 18 && hour < 22) {
+    return {
+      id: 'evening',
+      label: "Tonight's pick",
+      order: 3,
+      preferredTags: ['Dinner', 'Weeknight', 'One pot'],
+    };
+  }
+  return {
+    id: 'late',
+    label: 'Late-night pick',
+    order: 4,
+    preferredTags: ['No cook', 'Under 30'],
+  };
+}
+
+export function featuredPickLabel(now: Date = new Date()): string {
+  return featuredPickSlot(now).label;
+}
+
+export function pickFeaturedRecipe(recipes: Recipe[], now: Date = new Date()): Recipe | null {
   if (!recipes.length) return null;
   const withImage = recipes.filter((r) => !!r.cover_image);
   const pool = withImage.length ? withImage : recipes;
@@ -88,11 +151,27 @@ export function pickFeaturedRecipe(recipes: Recipe[]): Recipe | null {
     (r) => r.difficulty && r.calories != null && extractSteps(r.instructions || '').length > 1
   );
   const candidates = rich.length ? rich : pool;
-  return [...candidates].sort((a, b) => {
+  const slot = featuredPickSlot(now);
+  const preferred = new Set(slot.preferredTags.map((t) => t.trim().toLowerCase()));
+  const slotMatches = candidates.filter((r) =>
+    (r.tags ?? []).some((t) => preferred.has(t.trim().toLowerCase()))
+  );
+  // Use the context-specific pool when there is enough choice to keep rotating.
+  const contenders = slotMatches.length >= 2 ? slotMatches : candidates;
+  const sorted = [...contenders].sort((a, b) => {
     const ratingDiff = (b.rating_average ?? 0) - (a.rating_average ?? 0);
     if (Math.abs(ratingDiff) > 0.01) return ratingDiff;
-    return (b.rating_count ?? 0) - (a.rating_count ?? 0);
-  })[0];
+    const countDiff = (b.rating_count ?? 0) - (a.rating_count ?? 0);
+    if (countDiff !== 0) return countDiff;
+    return a.id - b.id;
+  });
+  // Deterministic rotation: varies by calendar day and time-of-day slot, but
+  // stays stable while the user browses on the same day/daypart.
+  const epochDay = Math.floor(
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000
+  );
+  const index = (((epochDay + slot.order) % sorted.length) + sorted.length) % sorted.length;
+  return sorted[index];
 }
 
 export const FILTERS = [

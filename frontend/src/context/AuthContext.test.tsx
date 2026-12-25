@@ -129,9 +129,9 @@ describe('AuthContext', () => {
     expect(screen.getByTestId('admin')).toHaveTextContent('true')
   })
 
-  it('when token in localStorage but fetch fails, clears token', async () => {
+  it('when token in localStorage but fetch is unauthorized, clears token', async () => {
     localStorage.setItem('token', 'bad-token')
-    mockGet.mockRejectedValueOnce(new Error('Unauthorized'))
+    mockGet.mockRejectedValueOnce({ response: { status: 401 } })
     render(
       <AuthProvider>
         <TestConsumer />
@@ -144,5 +144,21 @@ describe('AuthContext', () => {
     await waitFor(() => {
       expect(screen.getByTestId('username')).toHaveTextContent('Guest')
     })
+  })
+
+  it('keeps token and cached user when /auth/me fails transiently', async () => {
+    localStorage.setItem('token', 'keep-token')
+    localStorage.setItem('user', JSON.stringify({ id: 2, username: 'ivan', email: 'i@x.com', role: 'reader' }))
+    mockGet.mockRejectedValueOnce(new Error('Network Error'))
+    render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>
+    )
+    await waitFor(() => {
+      expect(screen.getByTestId('loading')).toHaveTextContent('false')
+    })
+    expect(localStorage.getItem('token')).toBe('keep-token')
+    expect(screen.getByTestId('username')).toHaveTextContent('ivan')
   })
 })

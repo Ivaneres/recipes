@@ -1,8 +1,11 @@
 """
 Tests for auth API: register, login, /me.
 """
+import time
 import pytest
 from fastapi.testclient import TestClient
+from jose import jwt
+from app.config import settings
 
 
 def test_register_success(client: TestClient):
@@ -63,6 +66,8 @@ def test_login_success(client: TestClient):
     assert data["token_type"] == "bearer"
     assert "access_token" in data
     assert len(data["access_token"]) > 0
+    payload = jwt.decode(data["access_token"], settings.secret_key, algorithms=[settings.algorithm])
+    assert payload["exp"] - time.time() > 29 * 24 * 60 * 60
 
 
 def test_login_wrong_password(client: TestClient):

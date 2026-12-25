@@ -97,7 +97,7 @@ DATABASE_URL=postgresql://recipes_user:your_secure_password@localhost/recipes_db
 # Security
 SECRET_KEY=your-very-secure-secret-key-here-generate-with-openssl-rand-hex-32
 ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
+ACCESS_TOKEN_EXPIRE_MINUTES=43200  # 30 days
 
 # File Upload
 UPLOAD_DIR=/home/recipes-app/recipes-app/backend/uploads
