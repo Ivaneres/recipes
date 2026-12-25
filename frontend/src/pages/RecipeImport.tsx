@@ -485,7 +485,7 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
                   <strong>Tip:</strong> OCR reads the text, then an AI vision model tidies it into a recipe. Check
                   quantities and steps in the preview before saving. Importing several recipes?{' '}
                   <Link to="/add/import/bulk-photos" style={{ textDecoration: 'underline' }}>
-                    Use bulk photo import
+                    Import many recipes
                   </Link>
                   , or{' '}
                   <Link to="/add/import" style={{ textDecoration: 'underline' }}>

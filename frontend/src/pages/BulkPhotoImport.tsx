@@ -276,8 +276,8 @@ export default function BulkPhotoImport() {
 
       <div className="h-page-head" style={{ marginTop: 10 }}>
         <div>
-          <span className="h-eyebrow">Bulk photo import · Step {step} of 2</span>
-          <h1>{step === 1 ? 'Import many photos.' : `Review ${drafts.length} recipes.`}</h1>
+          <span className="h-eyebrow">Import many recipes · Step {step} of 2</span>
+          <h1>{step === 1 ? 'Import many recipes.' : `Review ${drafts.length} recipes.`}</h1>
           <p>
             {step === 1
               ? 'Add photos of different recipes — upload a batch or take photos one after another. We’ll split them into separate recipe drafts.'

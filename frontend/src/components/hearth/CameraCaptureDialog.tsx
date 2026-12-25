@@ -177,7 +177,7 @@ export function CameraCaptureDialog({
       >
         <div className="h-camera-head">
           <div>
-            <span className="h-eyebrow">{continuous ? 'Bulk photo import' : 'Photo import'}</span>
+            <span className="h-eyebrow">{continuous ? 'Import many recipes' : 'Photo import'}</span>
             <h2>{continuousTitle}</h2>
           </div>
           <button

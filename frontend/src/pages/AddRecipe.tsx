@@ -57,11 +57,11 @@ export default function AddRecipe() {
           <span className="ic" style={{ background: 'var(--forest-soft)', color: 'var(--forest)' }}>
             <Icon name="camera" />
           </span>
-          <h2>Import many photos</h2>
+          <h2>Import many recipes</h2>
           <p>Upload or take a batch of photos from different recipes and split them into separate recipe drafts.</p>
           <span className="h-btn h-btn-ghost">
             <Icon name="camera" />
-            Bulk photo import
+            Start bulk import
           </span>
         </Link>
       </div>

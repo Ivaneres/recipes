@@ -84,7 +84,7 @@ describe('BulkPhotoImport', () => {
 
   it('shows upload and repeat-camera options with the import action disabled until photos exist', () => {
     renderBulk()
-    expect(screen.getByRole('heading', { name: 'Import many photos.' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Import many recipes.' })).toBeInTheDocument()
     const input = screen.getByLabelText('Recipe photos')
     expect(input).toHaveAttribute('multiple')
     expect(screen.getByRole('button', { name: /Take photos/ })).toBeInTheDocument()
