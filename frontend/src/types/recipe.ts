@@ -19,6 +19,7 @@ export interface Recipe {
   source_url?: string | null;
   is_private?: boolean;
   created_by?: number;
+  author_username?: string | null;
   created_at?: string;
   updated_at?: string;
   tags?: string[];

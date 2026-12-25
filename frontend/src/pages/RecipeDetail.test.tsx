@@ -65,6 +65,7 @@ const baseRecipe = {
   source_url: null,
   is_private: false,
   created_by: 1,
+  author_username: 'owner',
   tags: ['Vegetarian', 'Soup'],
   rating_average: null,
   rating_count: 0,
@@ -93,6 +94,8 @@ describe('RecipeDetail tags', () => {
     renderDetail()
 
     expect(await screen.findByText('Lentil Soup')).toBeInTheDocument()
+    expect(screen.getByText('By')).toBeInTheDocument()
+    expect(screen.getByText('owner')).toBeInTheDocument()
     expect(screen.getAllByText('Vegetarian').length).toBeGreaterThan(0)
     await userEvent.click(screen.getByRole('button', { name: 'Re-tag recipe with AI' }))
 

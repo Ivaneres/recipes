@@ -83,6 +83,7 @@ class RecipeUpdate(BaseModel):
 class RecipeResponse(RecipeBase):
     id: int
     created_by: int
+    author_username: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     rating_average: Optional[float] = None

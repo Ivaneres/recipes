@@ -102,6 +102,7 @@ export default function RecipeDetail() {
   const time = recipe ? formatDuration(totalTimeMinutes(recipe)) : null;
   const description = stripHtml(recipe?.description);
   const isRecipeCreator = !!recipe && !!user && recipe.created_by === user.id;
+  const authorName = recipe?.author_username ?? (isRecipeCreator ? user?.username : null);
   const canEdit = !isGuest && (isAdmin || isRecipeCreator);
 
   const goCook = () => {
@@ -262,6 +263,12 @@ export default function RecipeDetail() {
             {(tags[0] ?? 'Recipe') + (recipe.rating_count ? ` · ${recipe.rating_average} ★ (${recipe.rating_count})` : '')}
           </span>
           <h1>{recipe.title}</h1>
+          {authorName && (
+            <p className="h-recipe-author">
+              <Icon name="user" size={14} />
+              By <strong>{authorName}</strong>
+            </p>
+          )}
           {description && <p>{description}</p>}
           {(tags.length > 0 || canEdit) && (
             <div className="h-tag-row">

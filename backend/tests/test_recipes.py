@@ -41,6 +41,8 @@ def test_recipes_list_returns_public_recipe(client: TestClient):
     data = response.json()
     assert len(data) == 1
     assert data[0]["title"] == "Public Soup"
+    assert data[0]["created_by"] > 0
+    assert data[0]["author_username"] == "creator"
     assert data[0]["is_private"] is False
 
 
@@ -88,6 +90,7 @@ def test_recipe_create_success(client: TestClient):
     assert data["tags"] == ["italian", "dinner"]
     assert "id" in data
     assert data["created_by"] > 0
+    assert data["author_username"] == "cook"
 
 
 def test_recipe_get_by_id(client: TestClient):

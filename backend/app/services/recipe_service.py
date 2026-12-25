@@ -60,6 +60,7 @@ def serialize_recipe(
         "source_url": recipe.source_url,
         "is_private": recipe.is_private,
         "created_by": recipe.created_by,
+        "author_username": recipe.creator.username if recipe.creator else None,
         "created_at": recipe.created_at,
         "updated_at": recipe.updated_at,
         "tags": [tag.tag for tag in recipe.tags],

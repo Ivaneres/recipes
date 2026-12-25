@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_, func, cast, String
 from starlette.concurrency import run_in_threadpool
 from app.config import settings
@@ -86,7 +86,7 @@ def get_recipes(
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     """Get recipes with optional search and filters. Guests see public recipes only."""
-    query = db.query(Recipe)
+    query = db.query(Recipe).options(joinedload(Recipe.creator))
 
     # Private recipes are visible only to their creator.
     if current_user:

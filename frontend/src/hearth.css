@@ -903,6 +903,23 @@
   font-size: 15px;
   line-height: 1.65;
 }
+.h-detail-copy > .h-recipe-author {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 0 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.h-recipe-author svg {
+  color: var(--terra);
+  flex: none;
+}
+.h-recipe-author strong {
+  color: rgb(var(--text));
+  font-weight: 600;
+}
 .h-tag-row {
   display: flex;
   flex-wrap: wrap;
