@@ -3,6 +3,7 @@ import {
   featuredPickLabel,
   formatDuration,
   matchesFilter,
+  nextFeaturedRecipe,
   parseStepTimer,
   pickFeaturedRecipe,
   splitIngredientDisplay,
@@ -99,6 +100,31 @@ describe('recipeDisplay helpers', () => {
     expect(pickFeaturedRecipe(recipes, morning)?.tags?.[0]).toBe('Breakfast');
     expect(pickFeaturedRecipe(recipes, weekend)?.tags?.[0]).toBe('Weekend');
     expect(pickFeaturedRecipe(recipes, evening)?.id).toBe(eveningPick?.id);
+  });
+
+  it('can rotate to the next featured recipe explicitly', () => {
+    const richRecipe = (id: number, tags: string[]): Recipe => ({
+      id,
+      title: `Recipe ${id}`,
+      cover_image: `/images/${id}.jpg`,
+      description: `Description ${id}`,
+      instructions: '1. Prep.\n\n2. Cook.\n\n3. Serve.',
+      difficulty: 'Easy',
+      calories: 400,
+      prep_time_minutes: 10,
+      cook_time_minutes: 20,
+      tags,
+      rating_average: 4,
+      rating_count: 2,
+    });
+    const recipes = [richRecipe(1, ['Dinner']), richRecipe(2, ['Dinner']), richRecipe(3, ['Dinner'])];
+    const evening = new Date(2026, 11, 24, 19, 0);
+    const first = pickFeaturedRecipe(recipes, evening);
+    expect(first).not.toBeNull();
+    const second = nextFeaturedRecipe(recipes, first!.id, evening);
+    expect(second?.id).not.toBe(first?.id);
+    const third = nextFeaturedRecipe(recipes, second!.id, evening);
+    expect(new Set([first!.id, second!.id, third!.id]).size).toBe(3);
   });
 
   it('keeps weekday afternoon picks to recipes under 45 minutes', () => {

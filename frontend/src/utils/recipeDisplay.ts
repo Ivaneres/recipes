@@ -156,8 +156,9 @@ export function featuredPickLabel(now: Date = new Date()): string {
   return featuredPickSlot(now).label;
 }
 
-export function pickFeaturedRecipe(recipes: Recipe[], now: Date = new Date()): Recipe | null {
-  if (!recipes.length) return null;
+/** Ordered recipes eligible for the featured pick in the current time slot. */
+export function featuredRecipeCandidates(recipes: Recipe[], now: Date = new Date()): Recipe[] {
+  if (!recipes.length) return [];
   const withImage = recipes.filter((r) => !!r.cover_image);
   const pool = withImage.length ? withImage : recipes;
   // Prefer recipes that carry the richer card metadata and real step lists.
@@ -176,7 +177,7 @@ export function pickFeaturedRecipe(recipes: Recipe[], now: Date = new Date()): R
     candidates = fitsLimit(candidates);
     // Don't let a short non-"rich" recipe lose to nothing if all rich ones are long.
     if (!candidates.length) candidates = fitsLimit(pool);
-    if (!candidates.length) return null;
+    if (!candidates.length) return [];
   }
   const preferred = new Set(slot.preferredTags.map((t) => t.trim().toLowerCase()));
   const slotMatches = candidates.filter((r) =>
@@ -184,20 +185,44 @@ export function pickFeaturedRecipe(recipes: Recipe[], now: Date = new Date()): R
   );
   // Use the context-specific pool when there is enough choice to keep rotating.
   const contenders = slotMatches.length >= 2 ? slotMatches : candidates;
-  const sorted = [...contenders].sort((a, b) => {
+  return [...contenders].sort((a, b) => {
     const ratingDiff = (b.rating_average ?? 0) - (a.rating_average ?? 0);
     if (Math.abs(ratingDiff) > 0.01) return ratingDiff;
     const countDiff = (b.rating_count ?? 0) - (a.rating_count ?? 0);
     if (countDiff !== 0) return countDiff;
     return a.id - b.id;
   });
+}
+
+export function pickFeaturedRecipe(
+  recipes: Recipe[],
+  now: Date = new Date(),
+  rotationOffset = 0
+): Recipe | null {
+  const sorted = featuredRecipeCandidates(recipes, now);
+  if (!sorted.length) return null;
+  const slot = featuredPickSlot(now);
   // Deterministic rotation: varies by calendar day and time-of-day slot, but
   // stays stable while the user browses on the same day/daypart.
   const epochDay = Math.floor(
     Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000
   );
-  const index = (((epochDay + slot.order) % sorted.length) + sorted.length) % sorted.length;
+  const index =
+    (((epochDay + slot.order + rotationOffset) % sorted.length) + sorted.length) % sorted.length;
   return sorted[index];
+}
+
+/** Next eligible featured recipe after `currentId`, wrapping around the list. */
+export function nextFeaturedRecipe(
+  recipes: Recipe[],
+  currentId: number | null,
+  now: Date = new Date()
+): Recipe | null {
+  const candidates = featuredRecipeCandidates(recipes, now);
+  if (!candidates.length) return null;
+  const currentIndex = currentId == null ? -1 : candidates.findIndex((r) => r.id === currentId);
+  if (currentIndex === -1) return candidates[0];
+  return candidates[(currentIndex + 1) % candidates.length];
 }
 
 export const FILTERS = [

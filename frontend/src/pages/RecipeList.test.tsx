@@ -165,6 +165,53 @@ describe('RecipeList ownership scope', () => {
     expect(screen.getByRole('button', { name: /All recipes/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('keeps the featured pick stable while tagging and rotates it on request', async () => {
+    const first: Recipe = {
+      ...baseRecipe,
+      id: 5,
+      title: 'First Soup',
+      created_by: 1,
+      cover_image: '/first.jpg',
+      tags: ['Dinner', 'Weeknight', 'Under 30'],
+    };
+    const second: Recipe = {
+      ...baseRecipe,
+      id: 6,
+      title: 'Second Soup',
+      created_by: 1,
+      cover_image: '/second.jpg',
+      tags: ['Dinner', 'Weeknight', 'Under 30'],
+    };
+    const untagged: Recipe = {
+      ...baseRecipe,
+      id: 7,
+      title: 'Untagged Soup',
+      created_by: 1,
+      cover_image: '/third.jpg',
+      tags: [],
+    };
+    mockGet.mockResolvedValue({ data: [first, second, untagged] })
+    mockPost.mockResolvedValueOnce({
+      data: { ...untagged, tags: ['Dinner', 'Weeknight', 'Under 30'] },
+    })
+    renderList()
+    await screen.findByTestId('recipe-card-5')
+    await userEvent.click(screen.getByRole('button', { name: /My recipes/ }))
+
+    const featuredTitle = () => document.getElementById('featured-title')?.textContent ?? ''
+    const before = featuredTitle()
+    expect(before).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show another featured recipe' }))
+    const afterRotate = featuredTitle()
+    expect(afterRotate).toBeTruthy()
+    expect(afterRotate).not.toBe(before)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Auto-tag 1 untagged' }))
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/recipes/7/retag'))
+    expect(featuredTitle()).toBe(afterRotate)
+  })
+
   it('shows favourites but hides My recipes for guests', async () => {
     authState = {
       user: { id: 0, username: 'Guest', email: '', role: 'reader' },

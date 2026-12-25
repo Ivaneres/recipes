@@ -541,6 +541,22 @@
   height: 16px;
   color: var(--terra);
 }
+.h-feature-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.h-feature-top .h-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.h-feature-top .h-btn svg {
+  width: 14px;
+  height: 14px;
+}
 .h-feature-actions {
   display: flex;
   flex-wrap: wrap;

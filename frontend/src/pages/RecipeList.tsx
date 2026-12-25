@@ -9,10 +9,12 @@ import type { Recipe } from '../types/recipe';
 import {
   FILTERS,
   type FilterId,
-  featuredPickLabel,
+  featuredPickSlot,
+  featuredRecipeCandidates,
   formatDuration,
   getCardProgress,
   matchesFilter,
+  nextFeaturedRecipe,
   pickFeaturedRecipe,
   stripHtml,
   totalTimeMinutes,
@@ -37,6 +39,9 @@ export default function RecipeList() {
   const [filter, setFilter] = React.useState<FilterId>('All');
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [featuredSelection, setFeaturedSelection] = React.useState<{ key: string; id: number } | null>(
+    null
+  );
   const [taggingUntagged, setTaggingUntagged] = React.useState(false);
   const [tagProgress, setTagProgress] = React.useState({ done: 0, total: 0 });
   const [tagNotice, setTagNotice] = React.useState<{ kind: 'success' | 'error'; message: string } | null>(null);
@@ -151,10 +156,36 @@ export default function RecipeList() {
   });
 
   const now = new Date();
-  const featured = pickFeaturedRecipe(scopedRecipes, now);
-  const featuredLabel = featuredPickLabel(now);
+  const featuredSlot = featuredPickSlot(now);
+  const featuredKey = `${scope}:${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${featuredSlot.id}`;
+  const defaultFeatured = pickFeaturedRecipe(scopedRecipes, now);
+  const featuredCandidates = featuredRecipeCandidates(scopedRecipes, now);
+  const lockedFeatured =
+    featuredSelection?.key === featuredKey
+      ? scopedRecipes.find((recipe) => recipe.id === featuredSelection.id) ?? null
+      : null;
+  const featured = lockedFeatured ?? defaultFeatured;
+  const canRotateFeatured =
+    featuredCandidates.length > 1 ||
+    (featuredCandidates.length === 1 && featuredCandidates[0].id !== featured?.id);
+  const featuredLabel = featuredSlot.label;
   const featuredProgress = featured ? getCardProgress(featured) : null;
   const featuredTime = featured ? formatDuration(totalTimeMinutes(featured)) : null;
+
+  React.useEffect(() => {
+    if (!featured) return;
+    if (featuredSelection?.key === featuredKey && featuredSelection.id === featured.id) return;
+    // Keep the current pick stable when recipes are re-tagged or otherwise updated.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFeaturedSelection({ key: featuredKey, id: featured.id });
+  }, [featured, featuredKey, featuredSelection]);
+
+  const rotateFeatured = () => {
+    if (!featured) return;
+    const next = nextFeaturedRecipe(scopedRecipes, featured.id, now);
+    if (!next || next.id === featured.id) return;
+    setFeaturedSelection({ key: featuredKey, id: next.id });
+  };
 
   const resumeItem = scopedRecipes
     .map((recipe) => {
@@ -270,9 +301,21 @@ export default function RecipeList() {
             </span>
           </Link>
           <div className="h-feature-body">
-            <span className="h-eyebrow">
-              {(featured.tags?.[0] ?? 'Recipe') + (featuredTime != null ? ` · ${featuredTime}` : '')}
-            </span>
+            <div className="h-feature-top">
+              <span className="h-eyebrow">
+                {(featured.tags?.[0] ?? 'Recipe') + (featuredTime != null ? ` · ${featuredTime}` : '')}
+              </span>
+              <button
+                type="button"
+                className="h-btn h-btn-ghost h-btn-sm"
+                onClick={rotateFeatured}
+                disabled={!canRotateFeatured}
+                aria-label="Show another featured recipe"
+              >
+                <Icon name="shuffle" size={14} />
+                Another pick
+              </button>
+            </div>
             <h2 id="featured-title">{featured.title}</h2>
             <p>{stripHtml(featured.description) || 'A recipe worth gathering around the table for.'}</p>
             <div className="h-meta-row">
