@@ -94,6 +94,8 @@ export type FeaturedPickSlot = {
   label: string;
   order: number;
   preferredTags: string[];
+  /** Optional cap so a daypart never features a recipe that takes too long. */
+  maxTotalMinutes?: number;
 };
 
 /** Local time-of-day / weekend context used to label and choose the featured recipe. */
@@ -130,6 +132,8 @@ export function featuredPickSlot(now: Date = new Date()): FeaturedPickSlot {
       label: 'Afternoon pick',
       order: 2,
       preferredTags: ['Baking', 'No cook', 'Under 30'],
+      // Weekday afternoons should suggest something practical, not a 3-hour project.
+      maxTotalMinutes: 45,
     };
   }
   if (hour >= 18 && hour < 22) {
@@ -160,8 +164,20 @@ export function pickFeaturedRecipe(recipes: Recipe[], now: Date = new Date()): R
   const rich = pool.filter(
     (r) => r.difficulty && r.calories != null && extractSteps(r.instructions || '').length > 1
   );
-  const candidates = rich.length ? rich : pool;
+  let candidates = rich.length ? rich : pool;
   const slot = featuredPickSlot(now);
+  if (slot.maxTotalMinutes != null) {
+    const limit = slot.maxTotalMinutes;
+    const fitsLimit = (list: Recipe[]) =>
+      list.filter((r) => {
+        const total = totalTimeMinutes(r);
+        return total != null && total <= limit;
+      });
+    candidates = fitsLimit(candidates);
+    // Don't let a short non-"rich" recipe lose to nothing if all rich ones are long.
+    if (!candidates.length) candidates = fitsLimit(pool);
+    if (!candidates.length) return null;
+  }
   const preferred = new Set(slot.preferredTags.map((t) => t.trim().toLowerCase()));
   const slotMatches = candidates.filter((r) =>
     (r.tags ?? []).some((t) => preferred.has(t.trim().toLowerCase()))

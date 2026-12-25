@@ -60,7 +60,7 @@ describe('recipeDisplay helpers', () => {
   });
 
   it('varies the featured recipe by day and daypart while staying stable within a slot', () => {
-    const richRecipe = (id: number, tags: string[]): Recipe => ({
+    const richRecipe = (id: number, tags: string[], overrides: Partial<Recipe> = {}): Recipe => ({
       id,
       title: `Recipe ${id}`,
       cover_image: `/images/${id}.jpg`,
@@ -73,6 +73,7 @@ describe('recipeDisplay helpers', () => {
       tags,
       rating_average: 4,
       rating_count: 2,
+      ...overrides,
     });
     const recipes = [
       richRecipe(1, ['Dinner', 'Weeknight']),
@@ -98,5 +99,36 @@ describe('recipeDisplay helpers', () => {
     expect(pickFeaturedRecipe(recipes, morning)?.tags?.[0]).toBe('Breakfast');
     expect(pickFeaturedRecipe(recipes, weekend)?.tags?.[0]).toBe('Weekend');
     expect(pickFeaturedRecipe(recipes, evening)?.id).toBe(eveningPick?.id);
+  });
+
+  it('keeps weekday afternoon picks to recipes under 45 minutes', () => {
+    const richRecipe = (id: number, tags: string[], minutes: number): Recipe => ({
+      id,
+      title: `Recipe ${id}`,
+      cover_image: `/images/${id}.jpg`,
+      description: `Description ${id}`,
+      instructions: '1. Prep.\n\n2. Cook.\n\n3. Serve.',
+      difficulty: 'Easy',
+      calories: 400,
+      prep_time_minutes: 10,
+      cook_time_minutes: minutes,
+      tags,
+      rating_average: 4,
+      rating_count: 2,
+    });
+    const longRecipe = richRecipe(1, ['Baking', 'No cook', 'Under 30'], 180);
+    const shortRecipe = richRecipe(2, ['No cook', 'Under 30'], 20);
+    const otherShortRecipe = richRecipe(3, ['Baking'], 30);
+    const weekdayAfternoon = new Date(2026, 11, 24, 16, 0); // Thursday 4pm
+
+    const pick = pickFeaturedRecipe([longRecipe, shortRecipe, otherShortRecipe], weekdayAfternoon);
+    expect(pick).not.toBeNull();
+    expect(pick?.id).not.toBe(longRecipe.id);
+    expect([shortRecipe.id, otherShortRecipe.id]).toContain(pick?.id);
+
+    expect(pickFeaturedRecipe([longRecipe], weekdayAfternoon)).toBeNull();
+    // Weekends keep their broader pool and can still feature a longer project recipe.
+    const weekendAfternoon = new Date(2026, 11, 26, 16, 0);
+    expect(pickFeaturedRecipe([longRecipe], weekendAfternoon)?.id).toBe(longRecipe.id);
   });
 });
