@@ -31,11 +31,25 @@ def test_tag_prompt_has_app_vocabulary_and_rules():
     assert "never invent" in prompt
     assert "3 to 6" in prompt
     assert "title case" in prompt
+    assert "make ahead" not in prompt
 
 
 def test_normalize_tags_canonicalises_and_dedupes():
     tags = normalize_tags(
-        ["#baking", "vegetarian", "Under 30 minutes", "Baking", "high-protein", "Food", "Soup", "Salad", "Curry", "Pasta"]
+        [
+            "#baking",
+            "vegetarian",
+            "Under 30 minutes",
+            "Baking",
+            "high-protein",
+            "Food",
+            "Make ahead",
+            "make-ahead",
+            "Soup",
+            "Salad",
+            "Curry",
+            "Pasta",
+        ]
     )
     assert tags == ["Baking", "Vegetarian", "Under 30", "High protein", "Soup", "Salad"]
 
@@ -53,6 +67,7 @@ def test_generate_recipe_tags_builds_context_and_limits_tags():
                 "under 30 minutes",
                 "High protein",
                 "high-protein",
+                "Make ahead",
                 "Dessert",
                 "Soup",
                 "Curry",
