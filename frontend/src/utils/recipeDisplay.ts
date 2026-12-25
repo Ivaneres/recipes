@@ -185,7 +185,7 @@ export function pickFeaturedRecipe(recipes: Recipe[], now: Date = new Date()): R
 }
 
 export const FILTERS = [
-  { id: 'All', label: 'All recipes' },
+  { id: 'All', label: 'All' },
   { id: 'Under 30', label: 'Under 30 min' },
   { id: 'Vegetarian', label: 'Vegetarian' },
   { id: 'High protein', label: 'High protein' },

@@ -20,11 +20,14 @@ import {
 import { clearCookProgress, loadCookProgress } from '../utils/cookStorage';
 import { handleImageError, resolveImageUrl } from '../utils/imageUrl';
 
+type RecipeScope = 'all' | 'mine';
+
 export default function RecipeList() {
-  const { isGuest } = useAuth();
+  const { isGuest, user } = useAuth();
   const { favorites } = useFavorites();
   const navigate = useNavigate();
   const [recipes, setRecipes] = React.useState<Recipe[]>([]);
+  const [scope, setScope] = React.useState<RecipeScope>('all');
   const [search, setSearch] = React.useState('');
   const [filter, setFilter] = React.useState<FilterId>('All');
   const [loading, setLoading] = React.useState(true);
@@ -61,8 +64,15 @@ export default function RecipeList() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const myRecipes = React.useMemo(
+    () => recipes.filter((recipe) => user?.id != null && recipe.created_by === user.id),
+    [recipes, user?.id]
+  );
+  const isMine = scope === 'mine' && !isGuest;
+  const scopedRecipes = isMine ? myRecipes : recipes;
+
   const query = search.trim().toLowerCase();
-  const visible = recipes.filter((recipe) => {
+  const visible = scopedRecipes.filter((recipe) => {
     if (!matchesFilter(recipe, filter)) return false;
     if (!query) return true;
     const haystack = [
@@ -77,12 +87,12 @@ export default function RecipeList() {
   });
 
   const now = new Date();
-  const featured = pickFeaturedRecipe(recipes, now);
+  const featured = pickFeaturedRecipe(scopedRecipes, now);
   const featuredLabel = featuredPickLabel(now);
   const featuredProgress = featured ? getCardProgress(featured) : null;
   const featuredTime = featured ? formatDuration(totalTimeMinutes(featured)) : null;
 
-  const resumeItem = recipes
+  const resumeItem = scopedRecipes
     .map((recipe) => {
       const progress = getCardProgress(recipe);
       const raw = loadCookProgress(recipe.id);
@@ -99,8 +109,8 @@ export default function RecipeList() {
   };
 
   const countFor = (id: FilterId) => {
-    if (id === 'All') return recipes.length;
-    return recipes.filter((r) => matchesFilter(r, id)).length;
+    if (id === 'All') return scopedRecipes.length;
+    return scopedRecipes.filter((r) => matchesFilter(r, id)).length;
   };
 
   return (
@@ -125,6 +135,31 @@ export default function RecipeList() {
           <kbd>/</kbd>
         </div>
       </section>
+
+      {!isGuest && (
+        <div className="h-scope-row">
+          <div className="h-scope-switch" role="group" aria-label="Recipe view">
+            <button
+              type="button"
+              className={scope === 'all' ? 'active' : ''}
+              onClick={() => setScope('all')}
+              aria-pressed={scope === 'all'}
+            >
+              All recipes
+              {!loading && <span className="n">{recipes.length}</span>}
+            </button>
+            <button
+              type="button"
+              className={scope === 'mine' ? 'active' : ''}
+              onClick={() => setScope('mine')}
+              aria-pressed={scope === 'mine'}
+            >
+              My recipes
+              {!loading && <span className="n">{myRecipes.length}</span>}
+            </button>
+          </div>
+        </div>
+      )}
 
       {resumeItem && (
         <section className="h-resume" aria-label="Continue cooking">
@@ -203,9 +238,9 @@ export default function RecipeList() {
       <section id="catalogue" aria-labelledby="all-recipes-title">
         <div className="h-sec-head">
           <div>
-            <h2 id="all-recipes-title">Find your next favourite</h2>
+            <h2 id="all-recipes-title">{isMine ? 'Your recipes' : 'Find your next favourite'}</h2>
             <p className="count">
-              {loading ? 'Loading recipes…' : `${visible.length} of ${recipes.length} recipes`}
+              {loading ? 'Loading recipes…' : `${visible.length} of ${scopedRecipes.length} recipes`}
               {favorites.length > 0 ? ` · ${favorites.length} saved` : ''}
             </p>
           </div>
@@ -257,16 +292,24 @@ export default function RecipeList() {
           </div>
         ) : !error && visible.length === 0 ? (
           <div className="h-empty" style={{ marginTop: 18 }}>
-            <strong>{recipes.length === 0 ? 'No recipes yet' : 'Nothing on the menu for that search'}</strong>
+            <strong>
+              {scopedRecipes.length === 0
+                ? isMine
+                  ? 'No recipes of your own yet'
+                  : 'No recipes yet'
+                : 'Nothing on the menu for that search'}
+            </strong>
             <p>
-              {recipes.length === 0
-                ? isGuest
-                  ? 'The catalogue is empty right now. Check back soon.'
-                  : 'Add your first recipe to get the kitchen going.'
+              {scopedRecipes.length === 0
+                ? isMine
+                  ? 'Add your first recipe and it will show up here.'
+                  : isGuest
+                    ? 'The catalogue is empty right now. Check back soon.'
+                    : 'Add your first recipe to get the kitchen going.'
                 : 'Try another ingredient, or clear the search and filters to see everything.'}
             </p>
             <div style={{ marginTop: 18, display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-              {recipes.length > 0 && (
+              {scopedRecipes.length > 0 && (
                 <button
                   type="button"
                   className="h-btn h-btn-primary"
@@ -278,7 +321,7 @@ export default function RecipeList() {
                   Clear search &amp; filters
                 </button>
               )}
-              {!isGuest && recipes.length === 0 && (
+              {!isGuest && scopedRecipes.length === 0 && (
                 <Link to="/add" className="h-btn h-btn-primary">
                   <Icon name="plus" />
                   Add a recipe
