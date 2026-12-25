@@ -32,6 +32,9 @@ export default function RecipeList() {
   const [filter, setFilter] = React.useState<FilterId>('All');
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [taggingUntagged, setTaggingUntagged] = React.useState(false);
+  const [tagProgress, setTagProgress] = React.useState({ done: 0, total: 0 });
+  const [tagNotice, setTagNotice] = React.useState<{ kind: 'success' | 'error'; message: string } | null>(null);
   const searchRef = React.useRef<HTMLInputElement>(null);
 
   const fetchRecipes = React.useCallback(async () => {
@@ -68,8 +71,56 @@ export default function RecipeList() {
     () => recipes.filter((recipe) => user?.id != null && recipe.created_by === user.id),
     [recipes, user?.id]
   );
+  const untaggedMine = React.useMemo(
+    () => myRecipes.filter((recipe) => (recipe.tags ?? []).length === 0),
+    [myRecipes]
+  );
   const isMine = scope === 'mine' && !isGuest;
   const scopedRecipes = isMine ? myRecipes : recipes;
+
+  const handleAutoTagUntagged = async () => {
+    if (taggingUntagged || untaggedMine.length === 0) return;
+    const targets = untaggedMine;
+    setTaggingUntagged(true);
+    setTagNotice(null);
+    setTagProgress({ done: 0, total: targets.length });
+    let done = 0;
+    let failed = 0;
+    let failureMessage = '';
+    for (const recipe of targets) {
+      try {
+        const response = await api.post<Recipe>(`/recipes/${recipe.id}/retag`);
+        setRecipes((prev) => prev.map((item) => (item.id === recipe.id ? response.data : item)));
+        done += 1;
+        setTagProgress({ done, total: targets.length });
+      } catch (err: unknown) {
+        failed += 1;
+        const response = (err as {
+          response?: { status?: number; data?: { detail?: unknown } };
+        })?.response;
+        const detail = response?.data?.detail;
+        failureMessage =
+          typeof detail === 'string' ? detail : 'Could not auto-tag one of your recipes. Try again in a moment.';
+        if (response?.status === 401 || response?.status === 403 || response?.status === 502 || response?.status === 503) {
+          break;
+        }
+      }
+    }
+    setTaggingUntagged(false);
+    if (failureMessage) {
+      const left = targets.length - done;
+      const prefix =
+        done > 0
+          ? `Tagged ${done} recipe${done === 1 ? '' : 's'}. ${failed} failed${left > failed ? `, ${left} left` : ''}: `
+          : '';
+      setTagNotice({ kind: 'error', message: `${prefix}${failureMessage}` });
+    } else if (done > 0) {
+      setTagNotice({
+        kind: 'success',
+        message: `Tagged ${done} untagged recipe${done === 1 ? '' : 's'}.`,
+      });
+    }
+  };
 
   const query = search.trim().toLowerCase();
   const visible = scopedRecipes.filter((recipe) => {
@@ -245,12 +296,38 @@ export default function RecipeList() {
             </p>
           </div>
           {!isGuest && (
-            <Link to="/add" className="h-btn h-btn-ghost h-btn-sm">
-              <Icon name="plus" />
-              Add recipe
-            </Link>
+            <div className="h-sec-actions">
+              {isMine && untaggedMine.length > 0 && (
+                <button
+                  type="button"
+                  className="h-btn h-btn-ghost h-btn-sm"
+                  onClick={() => void handleAutoTagUntagged()}
+                  disabled={taggingUntagged}
+                >
+                  <Icon name="spark" />
+                  {taggingUntagged
+                    ? `Tagging ${Math.min(tagProgress.done + 1, tagProgress.total)}/${tagProgress.total}…`
+                    : `Auto-tag ${untaggedMine.length} untagged`}
+                </button>
+              )}
+              <Link to="/add" className="h-btn h-btn-ghost h-btn-sm">
+                <Icon name="plus" />
+                Add recipe
+              </Link>
+            </div>
           )}
         </div>
+
+        {isMine && tagNotice && (
+          <div
+            className={`h-tag-notice ${tagNotice.kind === 'error' ? 'is-error' : ''}`}
+            role="status"
+            aria-live="polite"
+          >
+            <Icon name={tagNotice.kind === 'error' ? 'x' : 'spark'} size={14} />
+            <span>{tagNotice.message}</span>
+          </div>
+        )}
 
         <div className="h-chips" role="group" aria-label="Filter recipes">
           {FILTERS.map((f) => (

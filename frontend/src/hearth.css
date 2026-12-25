@@ -566,6 +566,14 @@
   color: var(--muted);
   margin-top: 6px;
 }
+.h-sec-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.h-tag-notice {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 9px 13px;
+  border-radius: 13px; border: 1px solid rgba(43, 65, 48, 0.18); background: var(--forest-soft);
+  color: var(--forest); font-size: 13px; line-height: 1.45;
+}
+.h-tag-notice.is-error { border-color: rgba(191, 79, 43, 0.28); background: var(--terra-soft); color: #6f331f; }
+.h-tag-notice svg { flex: none; }
 .h-scope-row {
   margin: -4px 0 22px;
 }
@@ -1653,6 +1661,8 @@
   .h-feature-actions .h-btn { flex: 1; }
   .h-sec-head { align-items: flex-start; flex-direction: column; gap: 4px; }
   .h-sec-head h2 { font-size: 28px; }
+  .h-sec-actions { width: 100%; }
+  .h-sec-actions .h-btn { flex: 1 1 auto; }
   .h-grid { grid-template-columns: 1fr; gap: 18px; }
   .h-card-media { aspect-ratio: 16 / 10; }
   .h-resume { border-radius: 18px; gap: 12px; }

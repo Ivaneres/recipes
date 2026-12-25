@@ -6,6 +6,7 @@ import RecipeList from './RecipeList'
 import type { Recipe } from '../types/recipe'
 
 const mockGet = vi.fn()
+const mockPost = vi.fn()
 const mockToggleFavorite = vi.fn()
 let authState: { user: { id: number; username: string; email: string; role: 'reader' | 'admin' } | null; isGuest: boolean } = {
   user: { id: 1, username: 'me', email: 'me@example.com', role: 'reader' },
@@ -15,6 +16,7 @@ let authState: { user: { id: number; username: string; email: string; role: 'rea
 vi.mock('../services/api', () => ({
   default: {
     get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
   },
 }))
 
@@ -99,6 +101,42 @@ describe('RecipeList ownership scope', () => {
 
     expect(await screen.findByText('No recipes of your own yet')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Add a recipe/ })).toHaveAttribute('href', '/add')
+  })
+
+  it('auto-tags only the user untagged recipes while in My recipes mode', async () => {
+    const ownUntagged: Recipe = { ...baseRecipe, id: 3, title: 'Untagged Soup', created_by: 1, tags: [] }
+    const otherUntagged: Recipe = { ...baseRecipe, id: 4, title: 'Their Untagged', created_by: 2, tags: [] }
+    mockGet.mockResolvedValue({ data: [...recipes, ownUntagged, otherUntagged] })
+    mockPost.mockResolvedValueOnce({
+      data: { ...ownUntagged, tags: ['Vegetarian', 'Soup', 'Under 30'] },
+    })
+    renderList()
+    await screen.findByTestId('recipe-card-3')
+
+    expect(screen.queryByRole('button', { name: /Auto-tag/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /My recipes/ }))
+
+    const button = await screen.findByRole('button', { name: 'Auto-tag 1 untagged' })
+    await userEvent.click(button)
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/recipes/3/retag'))
+    expect(mockPost).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('Tagged 1 untagged recipe.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Auto-tag/ })).not.toBeInTheDocument())
+  })
+
+  it('shows inline progress and keeps failed recipes available to retry', async () => {
+    const first: Recipe = { ...baseRecipe, id: 3, title: 'First Soup', created_by: 1, tags: [] }
+    const second: Recipe = { ...baseRecipe, id: 4, title: 'Second Soup', created_by: 1, tags: [] }
+    mockGet.mockResolvedValue({ data: [first, second] })
+    mockPost.mockRejectedValueOnce({ response: { status: 502, data: { detail: 'Tagging is having a moment.' } } })
+    renderList()
+    await screen.findByTestId('recipe-card-3')
+    await userEvent.click(screen.getByRole('button', { name: /My recipes/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Auto-tag 2 untagged' }))
+
+    expect(await screen.findByText(/Tagging is having a moment/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Auto-tag 2 untagged' })).toBeInTheDocument()
   })
 
   it('hides the ownership switch for guests', async () => {
