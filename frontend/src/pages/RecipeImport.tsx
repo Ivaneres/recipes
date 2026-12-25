@@ -17,11 +17,27 @@ interface PreviewRecipe {
   source_url?: string | null;
 }
 
+interface CoverCrop {
+  image_index: number;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 interface PreviewData {
   recipe: PreviewRecipe;
   raw_ingredient_lines: string[];
   image_urls: string[];
   instructions_raw?: string | null;
+  cover_crops?: CoverCrop[];
+}
+
+interface CoverCandidate {
+  file: File;
+  previewUrl: string;
+  cropped: boolean;
+  sourceIndex: number;
 }
 
 interface RecipeImportProps {
@@ -29,6 +45,86 @@ interface RecipeImportProps {
 }
 
 const MAX_PHOTOS = 8;
+const MAX_COVER_EDGE = 1600;
+
+function createObjectUrl(file: File): string {
+  return typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '';
+}
+
+function revokeObjectUrl(url: string) {
+  if (url && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+}
+
+async function cropPhotoToCover(file: File, crop: CoverCrop): Promise<File> {
+  const left = Math.max(0, Math.min(1, crop.left));
+  const top = Math.max(0, Math.min(1, crop.top));
+  const right = Math.max(0, Math.min(1, crop.right));
+  const bottom = Math.max(0, Math.min(1, crop.bottom));
+  if (right <= left || bottom <= top) {
+    throw new Error('Invalid crop box');
+  }
+  const url = createObjectUrl(file);
+  if (!url) throw new Error('Object URLs are unavailable');
+  try {
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('Could not decode photo'));
+      image.src = url;
+    });
+    const width = image.naturalWidth || image.width;
+    const height = image.naturalHeight || image.height;
+    if (!width || !height) throw new Error('Empty photo');
+    const sx = Math.max(0, Math.floor(left * width));
+    const sy = Math.max(0, Math.floor(top * height));
+    const ex = Math.min(width, Math.ceil(right * width));
+    const ey = Math.min(height, Math.ceil(bottom * height));
+    const sw = Math.max(1, ex - sx);
+    const sh = Math.max(1, ey - sy);
+    const scale = Math.min(1, MAX_COVER_EDGE / Math.max(sw, sh));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(sw * scale));
+    canvas.height = Math.max(1, Math.round(sh * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas is unavailable');
+    ctx.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+    if (!blob) throw new Error('Could not create cropped cover');
+    const baseName = (file.name || 'recipe-photo').replace(/\.[^.]+$/, '');
+    return new File([blob], `${baseName}-cover.jpg`, { type: 'image/jpeg' });
+  } finally {
+    revokeObjectUrl(url);
+  }
+}
+
+async function buildCoverCandidates(files: File[], crops: CoverCrop[]): Promise<CoverCandidate[]> {
+  const cropByIndex = new Map<number, CoverCrop>();
+  crops.forEach((crop) => {
+    if (!cropByIndex.has(crop.image_index)) cropByIndex.set(crop.image_index, crop);
+  });
+  const candidates: CoverCandidate[] = [];
+  for (let index = 0; index < files.length; index += 1) {
+    const source = files[index];
+    const crop = cropByIndex.get(index);
+    let coverFile = source;
+    let cropped = false;
+    if (crop) {
+      try {
+        coverFile = await cropPhotoToCover(source, crop);
+        cropped = true;
+      } catch (err) {
+        console.warn('Could not crop suggested cover; using the full photo instead.', err);
+      }
+    }
+    candidates.push({
+      file: coverFile,
+      previewUrl: createObjectUrl(coverFile),
+      cropped,
+      sourceIndex: index,
+    });
+  }
+  return candidates;
+}
 
 export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
   const navigate = useNavigate();
@@ -41,6 +137,8 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
   const [previewData, setPreviewData] = React.useState<PreviewData | null>(null);
   const [photoFiles, setPhotoFiles] = React.useState<File[]>([]);
   const [photoPreviews, setPhotoPreviews] = React.useState<string[]>([]);
+  const [coverCandidates, setCoverCandidates] = React.useState<CoverCandidate[]>([]);
+  const coverCandidatesRef = React.useRef<CoverCandidate[]>([]);
   const [selectedCoverPhoto, setSelectedCoverPhoto] = React.useState<number | null>(null);
 
   const [title, setTitle] = React.useState('');
@@ -81,6 +179,19 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [photoFiles]);
 
+  React.useEffect(
+    () => () => {
+      coverCandidatesRef.current.forEach((candidate) => revokeObjectUrl(candidate.previewUrl));
+    },
+    []
+  );
+
+  const replaceCoverCandidates = (next: CoverCandidate[]) => {
+    coverCandidatesRef.current.forEach((candidate) => revokeObjectUrl(candidate.previewUrl));
+    coverCandidatesRef.current = next;
+    setCoverCandidates(next);
+  };
+
   const loadingStatus =
     mode === 'photo'
       ? loadingElapsed < 5
@@ -115,6 +226,7 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
     try {
       const response = await api.get<PreviewData>('/recipes/import/preview', { params: { url: url.trim() } });
       applyPreviewData(response.data);
+      replaceCoverCandidates([]);
       setSelectedCoverUrl(null);
       setSelectedCoverPhoto(null);
       setStep(2);
@@ -167,9 +279,12 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
       const response = await api.post<PreviewData>('/recipes/import/photo', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
+      const candidates = await buildCoverCandidates(photoFiles, response.data.cover_crops ?? []);
+      replaceCoverCandidates(candidates);
       applyPreviewData(response.data);
       setSelectedCoverUrl(null);
-      setSelectedCoverPhoto(photoFiles.length ? 0 : null);
+      const firstCropped = candidates.findIndex((candidate) => candidate.cropped);
+      setSelectedCoverPhoto(candidates.length ? (firstCropped >= 0 ? firstCropped : 0) : null);
       setStep(2);
     } catch (err: unknown) {
       console.error('Error reading recipe photos:', err);
@@ -237,9 +352,10 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
     try {
       const ingredientsToSend = ingredients.filter((ing) => (ing.name ?? '').trim());
       let coverImageUrl = selectedCoverUrl || undefined;
-      if (mode === 'photo' && selectedCoverPhoto != null && photoFiles[selectedCoverPhoto]) {
+      const coverCandidate = selectedCoverPhoto != null ? coverCandidates[selectedCoverPhoto] : null;
+      if (mode === 'photo' && coverCandidate) {
         const coverData = new FormData();
-        coverData.append('file', photoFiles[selectedCoverPhoto]);
+        coverData.append('file', coverCandidate.file);
         const uploadResponse = await api.post<{ image_url: string }>('/recipes/upload-image', coverData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
@@ -275,8 +391,11 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
     setStep(1);
     setError('');
     setPreviewData(null);
+    replaceCoverCandidates([]);
+    setSelectedCoverPhoto(null);
   };
   const sourceWord = mode === 'photo' ? 'photos' : 'URL';
+  const croppedCoverCount = coverCandidates.filter((candidate) => candidate.cropped).length;
   return (
     <div className="h-wrap h-page">
       <button type="button" className="h-back" style={{ marginBottom: 8 }} onClick={() => (step === 2 ? goBackToSource() : navigate('/add'))}>
@@ -628,28 +747,50 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
                 <h2>Cover image</h2>
                 <span className="h-tag">
                   {mode === 'photo'
-                    ? `${photoFiles.length} photo${photoFiles.length === 1 ? '' : 's'}`
+                    ? croppedCoverCount > 0
+                      ? `${croppedCoverCount} cropped`
+                      : `${coverCandidates.length || photoFiles.length} full`
                     : `${previewData.image_urls?.length || 0} found`}
                 </span>
               </div>
               {mode === 'photo' ? (
-                photoPreviews.length ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 10 }}>
-                    {photoPreviews.map((src, index) => {
-                      const selected = selectedCoverPhoto === index;
-                      return (
-                        <button
-                          key={`${photoFiles[index]?.name ?? 'photo'}-${index}`}
-                          type="button"
-                          onClick={() => setSelectedCoverPhoto(selected ? null : index)}
-                          className={`h-import-thumb ${selected ? 'selected' : ''}`}
-                          aria-label={selected ? `Selected cover photo ${index + 1}` : `Use photo ${index + 1} as cover`}
-                        >
-                          <img src={src} alt={`Recipe photo ${index + 1}`} />
-                        </button>
-                      );
-                    })}
-                  </div>
+                coverCandidates.length ? (
+                  <>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 10 }}>
+                      {coverCandidates.map((candidate, index) => {
+                        const selected = selectedCoverPhoto === index;
+                        const sourceNumber = candidate.sourceIndex + 1;
+                        const label = candidate.cropped
+                          ? `Use cropped cover from photo ${sourceNumber}`
+                          : `Use photo ${sourceNumber} as cover`;
+                        return (
+                          <button
+                            key={`${candidate.file.name}-${index}`}
+                            type="button"
+                            onClick={() => setSelectedCoverPhoto(selected ? null : index)}
+                            className={`h-import-thumb ${selected ? 'selected' : ''}`}
+                            aria-label={selected ? `${label} (selected)` : label}
+                          >
+                            <img
+                              src={candidate.previewUrl}
+                              alt={
+                                candidate.cropped
+                                  ? `Cropped cover suggestion from photo ${sourceNumber}`
+                                  : `Recipe photo ${sourceNumber}`
+                              }
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="h-muted" style={{ fontSize: 13.5, marginTop: 10 }}>
+                      {croppedCoverCount > 0
+                        ? croppedCoverCount === 1
+                          ? 'We found a food photo on your upload and cropped it for the cover. Choose another if you prefer.'
+                          : `We found ${croppedCoverCount} food photos on your upload and cropped them for the cover. Choose another if you prefer.`
+                        : 'No food photo was detected on the page, so the full upload is suggested as the cover.'}
+                    </p>
+                  </>
                 ) : (
                   <p className="h-muted" style={{ fontSize: 13.5 }}>No photos attached — you can add a cover after importing.</p>
                 )

@@ -54,7 +54,15 @@ Rules:
 - Set servings only when the text gives a number (e.g. "Serves 4", "Makes 12"). Leave difficulty/calories null unless explicitly printed. Allowed difficulty values are "Easy", "Medium", "Hard".
 - A short headnote/description may be included if printed; otherwise leave description null.
 - Title: copy the recipe title as printed. If no title is readable but the recipe is clear, use a short descriptive title from the dish name in the text.
-- If the images contain no readable recipe, return an empty title, empty ingredients, and empty instructions. Never make up a recipe from an unreadable photo."""
+- If the images contain no readable recipe, return an empty title, empty ingredients, and empty instructions. Never make up a recipe from an unreadable photo.
+
+Cover photo detection (photo_boxes):
+- Look on each uploaded image for a printed photograph of the finished dish or another clear hero food photo that would make a good recipe cover.
+- Ignore icons, illustrations, logos, avatars, adverts, step-by-step process photos, and photos of just raw ingredients.
+- Return at most ONE box per image: the main hero food photo. Use image_index = the 1-based position of the image in the upload order.
+- Box coordinates are relative to the full image on a 0-1000 scale: left/top is the top-left corner, right/bottom is the bottom-right corner, with right > left and bottom > top. Crop closely around the food photograph, excluding surrounding page text, headers and margins.
+- If an image has no food photo (for example a text-only recipe page or a screenshot with no dish photo), return no box for that image. Do not guess or invent a box.
+- If a photo fills the entire uploaded image, return its bounds or omit the box."""
 
 
 class PhotoRecipeIngredient(BaseModel):
@@ -69,6 +77,16 @@ class PhotoRecipeIngredient(BaseModel):
         default=None,
         description="Short unit such as g, kg, ml, l, tsp, tbsp, cup, clove, slice; null if none",
     )
+
+
+class PhotoCropBox(BaseModel):
+    image_index: int = Field(
+        description="1-based index of the uploaded image containing the food photograph"
+    )
+    left: int = Field(description="Left edge of the food photo, 0-1000 scale")
+    top: int = Field(description="Top edge of the food photo, 0-1000 scale")
+    right: int = Field(description="Right edge of the food photo, 0-1000 scale")
+    bottom: int = Field(description="Bottom edge of the food photo, 0-1000 scale")
 
 
 class PhotoRecipeGuess(BaseModel):
@@ -89,6 +107,10 @@ class PhotoRecipeGuess(BaseModel):
         default=None, description="Only if printed: Easy, Medium, or Hard"
     )
     calories: int | None = Field(default=None, description="Calories per serving, only if stated")
+    photo_boxes: list[PhotoCropBox] = Field(
+        default_factory=list,
+        description="Bounding boxes (0-1000) of the main food photograph on each uploaded image, if any",
+    )
 
 
 def prepare_vision_jpegs(images: List[bytes]) -> List[bytes]:
@@ -209,7 +231,39 @@ def _normalize_guess(payload: Any) -> PhotoRecipeGuess:
         raise PhotoImportError("Couldn’t find a usable recipe in those photos. Try again.") from exc
 
 
-def _preview_from_guess(guess: PhotoRecipeGuess) -> Dict[str, Any]:
+MIN_CROP_FRACTION = 0.05
+
+
+def _normalize_cover_crops(
+    boxes: List[PhotoCropBox], image_count: int
+) -> List[Dict[str, float | int]]:
+    """Convert model 0-1000 boxes to clamped 0-1 crops, one per image, 0-based index."""
+    crops: List[Dict[str, float | int]] = []
+    seen_images: set[int] = set()
+    for box in boxes:
+        index = box.image_index - 1
+        if index < 0 or index >= image_count or index in seen_images:
+            continue
+        left = max(0.0, min(1.0, box.left / 1000.0))
+        top = max(0.0, min(1.0, box.top / 1000.0))
+        right = max(0.0, min(1.0, box.right / 1000.0))
+        bottom = max(0.0, min(1.0, box.bottom / 1000.0))
+        if right - left < MIN_CROP_FRACTION or bottom - top < MIN_CROP_FRACTION:
+            continue
+        seen_images.add(index)
+        crops.append(
+            {
+                "image_index": index,
+                "left": round(left, 4),
+                "top": round(top, 4),
+                "right": round(right, 4),
+                "bottom": round(bottom, 4),
+            }
+        )
+    return crops
+
+
+def _preview_from_guess(guess: PhotoRecipeGuess, image_count: int = 0) -> Dict[str, Any]:
     ingredients: List[Ingredient] = []
     raw_lines: List[str] = []
     for item in guess.ingredients:
@@ -261,6 +315,7 @@ def _preview_from_guess(guess: PhotoRecipeGuess) -> Dict[str, Any]:
         "raw_ingredient_lines": raw_lines,
         "image_urls": [],
         "instructions_raw": instructions or "",
+        "cover_crops": _normalize_cover_crops(guess.photo_boxes, image_count),
     }
 
 
@@ -281,4 +336,4 @@ def extract_recipe_from_photos(
         )
     payload = complete(prepared) if complete is not None else _openai_read_recipe(prepared, key, model_name)
     guess = _normalize_guess(payload)
-    return _preview_from_guess(guess)
+    return _preview_from_guess(guess, image_count=len(prepared))

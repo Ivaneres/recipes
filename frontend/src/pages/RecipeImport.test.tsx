@@ -88,6 +88,73 @@ describe('RecipeImport (photo mode)', () => {
     expect(screen.getByText('Imported from photos')).toBeInTheDocument()
   })
 
+  it('suggests a cropped cover when the model detects a food photo', async () => {
+    const croppedPreview = {
+      ...preview,
+      cover_crops: [{ image_index: 0, left: 0.1, top: 0.2, right: 0.9, bottom: 0.8 }],
+    }
+    mockPost.mockResolvedValueOnce({ data: croppedPreview })
+    mockPost.mockResolvedValueOnce({ data: { image_url: '/uploads/crop.jpg' } })
+    mockPost.mockResolvedValueOnce({ data: { id: 43 } })
+
+    const drawImage = vi.fn()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage,
+    } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
+      callback(new Blob(['cropped'], { type: 'image/jpeg' }))
+    })
+    class MockImage {
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      naturalWidth = 200
+      naturalHeight = 100
+      width = 200
+      height = 100
+      set src(_value: string) {
+        window.setTimeout(() => this.onload?.(), 0)
+      }
+    }
+    vi.stubGlobal('Image', MockImage)
+
+    renderPhotoImport()
+    const input = screen.getByLabelText('Recipe photos') as HTMLInputElement
+    await userEvent.upload(input, [new File(['front'], 'front.jpg', { type: 'image/jpeg' })])
+    await userEvent.click(screen.getByRole('button', { name: /Next: Preview/ }))
+
+    expect(
+      await screen.findByText(
+        'We found a food photo on your upload and cropped it for the cover. Choose another if you prefer.'
+      )
+    ).toBeInTheDocument()
+    expect(screen.getByText('1 cropped')).toBeInTheDocument()
+    expect(screen.getByLabelText('Use cropped cover from photo 1 (selected)')).toBeInTheDocument()
+    expect(drawImage).toHaveBeenCalledWith(expect.anything(), 20, 20, 160, 60, 0, 0, 160, 60)
+
+    await userEvent.click(screen.getByRole('button', { name: /Import recipe/ }))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/recipes/43'))
+    const uploadBody = mockPost.mock.calls[1][1] as FormData
+    expect((uploadBody.get('file') as File).name).toBe('front-cover.jpg')
+
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('falls back to the full upload when no food photo is detected', async () => {
+    mockPost.mockResolvedValueOnce({ data: { ...preview, cover_crops: [] } })
+    renderPhotoImport()
+
+    const input = screen.getByLabelText('Recipe photos') as HTMLInputElement
+    await userEvent.upload(input, [new File(['front'], 'front.jpg', { type: 'image/jpeg' })])
+    await userEvent.click(screen.getByRole('button', { name: /Next: Preview/ }))
+
+    expect(
+      await screen.findByText('No food photo was detected on the page, so the full upload is suggested as the cover.')
+    ).toBeInTheDocument()
+    expect(screen.getByText('1 full')).toBeInTheDocument()
+    expect(screen.getByLabelText('Use photo 1 as cover (selected)')).toBeInTheDocument()
+  })
+
   it('shows a clear message when the upload is rejected as too large', async () => {
     mockPost.mockRejectedValueOnce({ response: { status: 413, data: '' } })
     renderPhotoImport()

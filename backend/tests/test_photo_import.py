@@ -64,6 +64,10 @@ def test_photo_prompt_is_ocr_and_does_not_invent_recipes():
     assert "one complete recipe" in prompt
     assert "never make up a recipe" in prompt
     assert "fractions" in prompt
+    assert "photo_boxes" in prompt
+    assert "0-1000" in prompt
+    assert "hero food photo" in prompt
+    assert "no food photo" in prompt
 
 
 def test_prepare_vision_jpegs_respects_exif_orientation():
@@ -124,6 +128,34 @@ def test_extract_recipe_from_photos_returns_preview_payload():
     assert preview["instructions_raw"].startswith("1. Heat the oven")
     assert "\n2. Beat the butter" in preview["instructions_raw"]
     assert preview["image_urls"] == []
+    assert preview["cover_crops"] == []
+
+
+def test_extract_recipe_from_photos_returns_normalized_cover_crops():
+    guess = {
+        **PHOTO_GUESS,
+        "photo_boxes": [
+            {"image_index": 1, "left": 100, "top": 200, "right": 900, "bottom": 800},
+            {"image_index": 1, "left": 0, "top": 0, "right": 500, "bottom": 500},
+            {"image_index": 2, "left": 100, "top": 100, "right": 120, "bottom": 120},
+            {"image_index": 4, "left": 0, "top": 0, "right": 1000, "bottom": 1000},
+            {"image_index": 2, "left": -50, "top": 50, "right": 1200, "bottom": 1050},
+        ],
+    }
+    preview = extract_recipe_from_photos(
+        [_jpeg((100, 80)), _jpeg((90, 120))],
+        complete=lambda _images: guess,
+    )
+    assert preview["cover_crops"] == [
+        {"image_index": 0, "left": 0.1, "top": 0.2, "right": 0.9, "bottom": 0.8},
+        {"image_index": 1, "left": 0.0, "top": 0.05, "right": 1.0, "bottom": 1.0},
+    ]
+
+
+def test_extract_recipe_from_photos_accepts_legacy_payload_without_photo_boxes():
+    legacy = {key: value for key, value in PHOTO_GUESS.items()}
+    preview = extract_recipe_from_photos([_jpeg()], complete=lambda _images: legacy)
+    assert preview["cover_crops"] == []
 
 
 def test_extract_recipe_from_photos_cleans_step_numbering_and_invalid_metadata():
