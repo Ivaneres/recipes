@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import RecipeImport from './RecipeImport'
@@ -62,7 +62,53 @@ describe('RecipeImport (photo mode)', () => {
     const input = screen.getByLabelText('Recipe photos')
     expect(input).toHaveAttribute('type', 'file')
     expect(input).toHaveAttribute('multiple')
+    expect(screen.getByRole('button', { name: /Take photo/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Next: Preview/ })).toBeDisabled()
+  })
+
+  it('takes a photo in-app through the cropped camera guide and adds it to the selection', async () => {
+    const stop = vi.fn()
+    const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop }] })
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia } })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
+      callback(new Blob(['captured'], { type: 'image/jpeg' }))
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 300,
+      height: 400,
+      right: 300,
+      bottom: 400,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect)
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+
+    renderPhotoImport()
+    await userEvent.click(screen.getByRole('button', { name: /Take photo/ }))
+    expect(screen.getByRole('dialog', { name: 'Take a recipe photo' })).toBeInTheDocument()
+    expect(document.querySelector('.h-camera-guide')).toBeInTheDocument()
+
+    const video = document.querySelector('video') as HTMLVideoElement
+    Object.defineProperty(video, 'srcObject', { writable: true, value: null })
+    Object.defineProperty(video, 'videoWidth', { configurable: true, value: 1600 })
+    Object.defineProperty(video, 'videoHeight', { configurable: true, value: 900 })
+    fireEvent.loadedMetadata(video)
+
+    const shutter = screen.getByRole('button', { name: 'Capture photo' })
+    await waitFor(() => expect(shutter).toBeEnabled())
+    await userEvent.click(shutter)
+
+    expect(await screen.findByText('1 photo selected')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Take a recipe photo' })).not.toBeInTheDocument()
+    expect(stop).toHaveBeenCalled()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('uploads multiple photos and reviews the OCR preview', async () => {

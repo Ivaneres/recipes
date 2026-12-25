@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { Icon } from '../components/hearth/Icon';
+import { CameraCaptureDialog } from '../components/hearth/CameraCaptureDialog';
 import { TagEditor } from '../components/hearth/TagEditor';
 import type { Ingredient } from '../types/recipe';
 
@@ -139,6 +140,7 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
   const [previewData, setPreviewData] = React.useState<PreviewData | null>(null);
   const [photoFiles, setPhotoFiles] = React.useState<File[]>([]);
   const [photoPreviews, setPhotoPreviews] = React.useState<string[]>([]);
+  const [cameraOpen, setCameraOpen] = React.useState(false);
   const [coverCandidates, setCoverCandidates] = React.useState<CoverCandidate[]>([]);
   const coverCandidatesRef = React.useRef<CoverCandidate[]>([]);
   const [selectedCoverPhoto, setSelectedCoverPhoto] = React.useState<number | null>(null);
@@ -257,6 +259,16 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
       setError(`You can upload up to ${MAX_PHOTOS} photos at a time.`);
     }
     setPhotoFiles(combined.slice(0, MAX_PHOTOS));
+  };
+
+  const handleCapturePhoto = (file: File) => {
+    setCameraOpen(false);
+    if (photoFiles.length >= MAX_PHOTOS) {
+      setError(`You can upload up to ${MAX_PHOTOS} photos at a time.`);
+      return;
+    }
+    setError('');
+    setPhotoFiles([...photoFiles, file]);
   };
 
   const removePhoto = (index: number) => {
@@ -446,7 +458,7 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                   <label className="h-btn h-btn-ghost h-btn-sm" style={{ cursor: 'pointer' }}>
                     <Icon name="upload" />
-                    Add photos
+                    Upload photos
                     <input
                       id="import-photos"
                       type="file"
@@ -457,6 +469,16 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
                       disabled={loading}
                     />
                   </label>
+                  <button
+                    type="button"
+                    className="h-btn h-btn-ghost h-btn-sm"
+                    onClick={() => setCameraOpen(true)}
+                    disabled={loading || photoFiles.length >= MAX_PHOTOS}
+                    title={photoFiles.length >= MAX_PHOTOS ? `Up to ${MAX_PHOTOS} photos at a time` : undefined}
+                  >
+                    <Icon name="camera" />
+                    Take photo
+                  </button>
                   <span className="h-field-hint" style={{ margin: 0 }}>
                     {photoFiles.length
                       ? `${photoFiles.length} photo${photoFiles.length === 1 ? '' : 's'} selected`
@@ -464,8 +486,8 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
                   </span>
                 </div>
                 <span className="h-field-hint">
-                  Use clear photos or scans of cookbook pages, recipe cards, handwritten notes or screenshots. Add
-                  several photos if the ingredients and method are on separate pages.
+                  Upload scans or screenshots, or take a photo in-app with a live page-crop guide. Add several photos
+                  if the ingredients and method are on separate pages.
                 </span>
               </div>
               {photoPreviews.length > 0 && (
@@ -847,6 +869,7 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
           </div>
         )
       )}
+      <CameraCaptureDialog open={cameraOpen} onClose={() => setCameraOpen(false)} onCapture={handleCapturePhoto} />
     </div>
   );
 }
