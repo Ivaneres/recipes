@@ -33,12 +33,15 @@ from app.services.recipe_extractor import (
     PageFetchError,
 )
 from app.services.recipe_photo_import import (
+    MAX_BULK_PHOTO_FILES,
+    MAX_BULK_PHOTO_TOTAL_BYTES,
     MAX_PHOTO_BYTES,
     MAX_PHOTO_IMPORT_FILES,
     PhotoImportError,
     PhotoImportInputError,
     PhotoImportNotConfiguredError,
     extract_recipe_from_photos,
+    extract_recipes_from_photos,
 )
 from app.services.recipe_tagger import (
     TaggingError,
@@ -466,6 +469,51 @@ async def import_photo_preview(
 
     try:
         return await run_in_threadpool(extract_recipe_from_photos, images)
+    except PhotoImportInputError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except PhotoImportNotConfiguredError as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
+    except PhotoImportError as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+
+
+@router.post("/import/photos/bulk", status_code=status.HTTP_200_OK)
+async def import_bulk_photo_previews(
+    files: List[UploadFile] = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    """OCR a batch of photos and split them into multiple editable recipe previews."""
+    if not files:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Choose at least one photo to import.",
+        )
+    if len(files) > MAX_BULK_PHOTO_FILES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"You can upload up to {MAX_BULK_PHOTO_FILES} photos at a time.",
+        )
+
+    images: List[bytes] = []
+    total_bytes = 0
+    for upload in files:
+        content = await upload.read(MAX_PHOTO_BYTES + 1)
+        if len(content) > MAX_PHOTO_BYTES:
+            name = upload.filename or "That photo"
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{name} is too large. Try one under 12 MB.",
+            )
+        total_bytes += len(content)
+        if total_bytes > MAX_BULK_PHOTO_TOTAL_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="That batch is too large. Try fewer or smaller photos (up to 100 MB total).",
+            )
+        images.append(content)
+
+    try:
+        return await run_in_threadpool(extract_recipes_from_photos, images)
     except PhotoImportInputError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except PhotoImportNotConfiguredError as e:

@@ -18,6 +18,8 @@ CompleteFn = Callable[[List[bytes]], Dict[str, Any]]
 
 DEFAULT_VISION_MODEL = "gpt-5.6-luna"
 MAX_PHOTO_IMPORT_FILES = 8
+MAX_BULK_PHOTO_FILES = 24
+MAX_BULK_PHOTO_TOTAL_BYTES = 100 * 1024 * 1024  # keep under the nginx API body limit
 MAX_PHOTO_BYTES = 12 * 1024 * 1024  # 12 MB per photo
 VISION_LONG_EDGE = 1600
 VISION_JPEG_QUALITY = 88
@@ -66,6 +68,42 @@ Cover photo detection (photo_boxes):
 - If a photo fills the entire uploaded image, return its bounds or omit the box.
 
 For the `tags` field:
+""" + TAG_RULES
+
+
+BULK_PHOTO_RECIPE_SYSTEM = """You perform OCR and recipe extraction on a batch of recipe photos or scans for a recipe collection app.
+
+The upload may contain photos/pages of MANY DIFFERENT recipes, possibly several pages for one recipe, or a cookbook page with more than one recipe printed on it. Read all text in every image and split the content into distinct recipes.
+
+Splitting rules:
+- Return one entry in `recipes` per distinct recipe.
+- Group images/pages that belong to the same recipe (for example front and back of a recipe card) into one entry.
+- If one image contains multiple recipes, return a separate entry for each recipe and reference that same image_index in both entries.
+- Do not merge different recipes. Do not split one recipe into multiple entries because its pages repeat or are photographed separately.
+- For each recipe, `image_indices` must list the 1-based upload positions of every image containing that recipe. Include every relevant page.
+- Ignore images with no readable recipe, such as blank pages, shopping lists, adverts or navigation chrome.
+- If no recipes can be read, return an empty `recipes` list. Never invent a recipe from an unreadable photo.
+
+Recipe transcription rules:
+- Transcribe what is written. Do not invent ingredients, quantities, units, timings, servings, calories, or steps.
+- If an ingredient quantity or unit is not stated (for example "salt to taste" or "a handful of herbs"), leave quantity/unit null and keep the wording in the ingredient name.
+- Convert fractions and mixed numbers to numeric quantities: "1/2" -> 0.5, "1 1/2" -> 1.5. Keep the original unit (g, kg, ml, l, tsp, tbsp, cup, clove, slice, etc.).
+- Put preparation notes with the ingredient name, e.g. "onion, finely chopped". Do not split an ingredient into extra rows.
+- Preserve the ingredient order and method order from the text. Ignore page numbers, adverts, navigation/chrome from screenshots, and unrelated prose.
+- Each method step should be one concise instruction in the order printed. Do not include step numbers ("1.", "2.") in the step text.
+- Convert explicit times to minutes. For a range such as "25-30 minutes", use 30. Convert hours to minutes. Leave a time null if it is not stated.
+- Set servings only when the text gives a number (e.g. "Serves 4", "Makes 12"). Leave difficulty/calories null unless explicitly printed. Allowed difficulty values are "Easy", "Medium", "Hard".
+- A short headnote/description may be included if printed; otherwise leave description null.
+- Title: copy the recipe title as printed. If no title is readable but the recipe is clear, use a short descriptive title from the dish name in the text.
+
+Cover photo detection (photo_boxes) per recipe:
+- For each recipe, look for a printed photograph of that finished dish or another clear hero food photo that would make a good recipe cover.
+- Ignore icons, illustrations, logos, avatars, adverts, step-by-step process photos, and photos of just raw ingredients.
+- Return at most ONE box per recipe, referencing one of that recipe's image_indices.
+- Box coordinates are relative to the full image on a 0-1000 scale: left/top is the top-left corner, right/bottom is the bottom-right corner, with right > left and bottom > top. Crop closely around the food photograph, excluding surrounding page text, headers and margins.
+- If a recipe has no visible food photo, return no box for it. Do not guess or invent a box.
+
+For each recipe's `tags` field:
 """ + TAG_RULES
 
 
@@ -121,13 +159,29 @@ class PhotoRecipeGuess(BaseModel):
     )
 
 
-def prepare_vision_jpegs(images: List[bytes]) -> List[bytes]:
+class BulkPhotoRecipe(PhotoRecipeGuess):
+    image_indices: list[int] = Field(
+        default_factory=list,
+        description="1-based positions of every uploaded image that contains this recipe",
+    )
+
+
+class BulkPhotoRecipeGuess(BaseModel):
+    recipes: list[BulkPhotoRecipe] = Field(
+        default_factory=list,
+        description="Distinct recipes found across the uploaded images, in reading order",
+    )
+
+
+def prepare_vision_jpegs(
+    images: List[bytes], max_files: int = MAX_PHOTO_IMPORT_FILES
+) -> List[bytes]:
     """Validate uploaded photos and return EXIF-corrected JPEGs sized for vision OCR."""
     if not images:
         raise PhotoImportInputError("Choose at least one photo of the recipe.")
-    if len(images) > MAX_PHOTO_IMPORT_FILES:
+    if len(images) > max_files:
         raise PhotoImportInputError(
-            f"You can upload up to {MAX_PHOTO_IMPORT_FILES} photos at a time."
+            f"You can upload up to {max_files} photos at a time."
         )
 
     try:
@@ -201,6 +255,50 @@ def _openai_read_recipe(images_jpeg: List[bytes], api_key: str, model: str) -> D
     parsed = completion.choices[0].message.parsed
     if parsed is None:
         raise PhotoImportError("Couldn’t find a readable recipe in those photos. Try again.")
+    return parsed.model_dump()
+
+
+def _openai_read_recipes(images_jpeg: List[bytes], api_key: str, model: str) -> Dict[str, Any]:
+    content: List[Dict[str, Any]] = [
+        {
+            "type": "text",
+            "text": (
+                "Read all text in these recipe photo(s). Split them into distinct recipes and "
+                "return every recipe found, with the image indices that belong to each one."
+            ),
+        }
+    ]
+    for image_jpeg in images_jpeg:
+        encoded = base64.b64encode(image_jpeg).decode("ascii")
+        content.append(
+            {
+                "type": "image_url",
+                "image_url": {
+                    "url": f"data:image/jpeg;base64,{encoded}",
+                    "detail": "high",
+                },
+            }
+        )
+
+    try:
+        from openai import OpenAI
+
+        client = OpenAI(api_key=api_key, timeout=110.0)
+        completion = client.chat.completions.parse(
+            model=model or DEFAULT_VISION_MODEL,
+            messages=[
+                {"role": "system", "content": BULK_PHOTO_RECIPE_SYSTEM},
+                {"role": "user", "content": content},
+            ],
+            response_format=BulkPhotoRecipeGuess,
+        )
+    except Exception as exc:
+        logging.getLogger(__name__).exception("bulk recipe photo read failed")
+        raise PhotoImportError("Couldn’t read those photos. Try again in a moment.") from exc
+
+    parsed = completion.choices[0].message.parsed
+    if parsed is None:
+        raise PhotoImportError("Couldn’t find readable recipes in those photos. Try again.")
     return parsed.model_dump()
 
 
@@ -347,3 +445,64 @@ def extract_recipe_from_photos(
     payload = complete(prepared) if complete is not None else _openai_read_recipe(prepared, key, model_name)
     guess = _normalize_guess(payload)
     return _preview_from_guess(guess, image_count=len(prepared))
+
+
+def _normalize_bulk_guess(payload: Any) -> BulkPhotoRecipeGuess:
+    if isinstance(payload, BulkPhotoRecipeGuess):
+        return payload
+    try:
+        return BulkPhotoRecipeGuess.model_validate(payload or {})
+    except Exception as exc:
+        raise PhotoImportError("Couldn’t find usable recipes in those photos. Try again.") from exc
+
+
+def extract_recipes_from_photos(
+    images: List[bytes],
+    *,
+    complete: Optional[CompleteFn] = None,
+    api_key: Optional[str] = None,
+    model: Optional[str] = None,
+) -> Dict[str, Any]:
+    """OCR a batch of photos, split them into distinct recipes, and return preview payloads."""
+    prepared = prepare_vision_jpegs(images, max_files=MAX_BULK_PHOTO_FILES)
+    key = (api_key if api_key is not None else settings.openai_api_key or "").strip()
+    model_name = (model or settings.openai_vision_model or DEFAULT_VISION_MODEL).strip()
+    if complete is None and not key:
+        raise PhotoImportNotConfiguredError(
+            "Photo import is not configured. Add OPENAI_API_KEY to the backend .env file and restart the server."
+        )
+    payload = complete(prepared) if complete is not None else _openai_read_recipes(prepared, key, model_name)
+    bulk_guess = _normalize_bulk_guess(payload)
+    image_count = len(prepared)
+
+    previews: List[Dict[str, Any]] = []
+    for guess in bulk_guess.recipes:
+        if not ((guess.title or "").strip() or guess.ingredients or guess.instructions):
+            continue
+        valid_indices: List[int] = []
+        for raw_index in guess.image_indices:
+            index = raw_index - 1
+            if 0 <= index < image_count and raw_index not in valid_indices:
+                valid_indices.append(raw_index)
+        valid_indices.sort()
+        allowed_zero_based = {index - 1 for index in valid_indices}
+        allowed_boxes = [
+            box for box in guess.photo_boxes if (box.image_index - 1) in allowed_zero_based
+        ]
+        filtered_guess = guess.model_copy(update={"photo_boxes": allowed_boxes})
+        try:
+            preview = _preview_from_guess(filtered_guess, image_count=image_count)
+        except PhotoImportError:
+            continue
+        preview["image_indices"] = [index - 1 for index in valid_indices]
+        previews.append(preview)
+
+    if not previews:
+        raise PhotoImportError(
+            "Couldn’t find any readable recipes in those photos. "
+            "Try clearer, closer photos and make sure the recipe text is in frame."
+        )
+    return {
+        "recipes": previews,
+        "image_count": image_count,
+    }

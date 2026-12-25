@@ -21,9 +21,20 @@ interface CameraCaptureDialogProps {
   open: boolean;
   onClose: () => void;
   onCapture: (file: File) => void;
+  /** Keep the camera open after each shot and show a Done control for successive capture. */
+  continuous?: boolean;
+  captureCount?: number;
+  maxPhotos?: number;
 }
 
-export function CameraCaptureDialog({ open, onClose, onCapture }: CameraCaptureDialogProps) {
+export function CameraCaptureDialog({
+  open,
+  onClose,
+  onCapture,
+  continuous = false,
+  captureCount = 0,
+  maxPhotos,
+}: CameraCaptureDialogProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -101,10 +112,25 @@ export function CameraCaptureDialog({ open, onClose, onCapture }: CameraCaptureD
 
   if (!open) return null;
 
+  const maxReached = Boolean(maxPhotos != null && captureCount >= maxPhotos);
+  const continuousTitle = continuous ? 'Take photos' : 'Take a photo';
+  const continuousHint = continuous
+    ? 'Line up each recipe page inside the frame. Each shot is cropped to the guide — keep going, then tap Done.'
+    : 'Line up the recipe page inside the frame. The photo is cropped to the guide.';
+
   const handleCapture = async () => {
     const video = videoRef.current;
     const stage = stageRef.current;
-    if (!video || !stage || capturing || !video.videoWidth || !video.videoHeight) return;
+    if (
+      !video ||
+      !stage ||
+      capturing ||
+      maxReached ||
+      !video.videoWidth ||
+      !video.videoHeight
+    ) {
+      return;
+    }
     setCapturing(true);
     setError('');
     try {
@@ -122,6 +148,7 @@ export function CameraCaptureDialog({ open, onClose, onCapture }: CameraCaptureD
       if (!blob) throw new Error('Could not encode photo');
       const file = new File([blob], `recipe-photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
       onCapture(file);
+      if (continuous) setCapturing(false);
     } catch (err) {
       console.error('Error capturing recipe photo:', err);
       setError('Could not capture that photo. Try again, or use Upload photos instead.');
@@ -142,11 +169,16 @@ export function CameraCaptureDialog({ open, onClose, onCapture }: CameraCaptureD
       role="presentation"
       onMouseDown={(e) => e.target === e.currentTarget && onCloseRef.current()}
     >
-      <div className="h-camera-dialog" role="dialog" aria-modal="true" aria-label="Take a recipe photo">
+      <div
+        className="h-camera-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={continuous ? 'Take recipe photos' : 'Take a recipe photo'}
+      >
         <div className="h-camera-head">
           <div>
-            <span className="h-eyebrow">Photo import</span>
-            <h2>Take a photo</h2>
+            <span className="h-eyebrow">{continuous ? 'Bulk photo import' : 'Photo import'}</span>
+            <h2>{continuousTitle}</h2>
           </div>
           <button
             type="button"
@@ -157,9 +189,7 @@ export function CameraCaptureDialog({ open, onClose, onCapture }: CameraCaptureD
             <Icon name="x" />
           </button>
         </div>
-        <p className="h-camera-hint">
-          Line up the recipe page inside the frame. The photo is cropped to the guide.
-        </p>
+        <p className="h-camera-hint">{continuousHint}</p>
         <div ref={stageRef} className="h-camera-stage">
           <video
             ref={videoRef}
@@ -182,6 +212,11 @@ export function CameraCaptureDialog({ open, onClose, onCapture }: CameraCaptureD
               Starting camera…
             </div>
           )}
+          {!starting && continuous && maxReached && !error && (
+            <div className="h-camera-status" role="status">
+              Photo limit reached — tap Done.
+            </div>
+          )}
           {error && (
             <div className="h-camera-error" role="alert">
               {error}
@@ -190,16 +225,18 @@ export function CameraCaptureDialog({ open, onClose, onCapture }: CameraCaptureD
         </div>
         <div className="h-camera-controls">
           <button type="button" className="h-btn h-btn-ghost h-camera-cancel" onClick={() => onCloseRef.current()}>
-            Cancel
+            {continuous ? 'Done' : 'Cancel'}
           </button>
           <button
             type="button"
             className="h-camera-shutter"
             onClick={() => void handleCapture()}
-            disabled={starting || !ready || capturing || Boolean(error)}
+            disabled={starting || !ready || capturing || maxReached || Boolean(error)}
             aria-label="Capture photo"
           />
-          <span aria-hidden="true" />
+          <span className="h-camera-count" aria-live="polite">
+            {continuous ? (maxReached ? 'Limit reached' : `${captureCount} taken`) : ''}
+          </span>
         </div>
       </div>
     </div>,

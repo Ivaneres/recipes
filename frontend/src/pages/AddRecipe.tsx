@@ -12,7 +12,7 @@ export default function AddRecipe() {
         <div>
           <span className="h-eyebrow">One clear entry point</span>
           <h1>Add a recipe.</h1>
-          <p>Write it from scratch, pull it in from a link, or read it from a photo — all start here.</p>
+          <p>Write it from scratch, pull it in from a link, or turn one or many photos into recipes — all start here.</p>
         </div>
       </div>
 
@@ -46,10 +46,22 @@ export default function AddRecipe() {
             <Icon name="image" />
           </span>
           <h2>Import from photos</h2>
-          <p>Upload photos or scans of a recipe card, cookbook page or screenshot and let OCR read the text.</p>
+          <p>Upload or take photos or scans of a recipe card, cookbook page or screenshot and let OCR read the text.</p>
           <span className="h-btn h-btn-ghost">
             <Icon name="upload" />
             Upload photos
+          </span>
+        </Link>
+
+        <Link to="/add/import/bulk-photos" className="h-choice">
+          <span className="ic" style={{ background: 'var(--forest-soft)', color: 'var(--forest)' }}>
+            <Icon name="camera" />
+          </span>
+          <h2>Import many photos</h2>
+          <p>Upload or take a batch of photos from different recipes and split them into separate recipe drafts.</p>
+          <span className="h-btn h-btn-ghost">
+            <Icon name="camera" />
+            Bulk photo import
           </span>
         </Link>
       </div>

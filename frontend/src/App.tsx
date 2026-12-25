@@ -9,6 +9,7 @@ import RecipeList from './pages/RecipeList';
 import RecipeDetail from './pages/RecipeDetail';
 import RecipeEdit from './pages/RecipeEdit';
 import RecipeImport from './pages/RecipeImport';
+import BulkPhotoImport from './pages/BulkPhotoImport';
 import MealPlans from './pages/MealPlans';
 import MealPlanDetail from './pages/MealPlanDetail';
 import Cook from './pages/Cook';
@@ -107,6 +108,14 @@ function App() {
               element={
                 <ProtectedRoute requireAuth>
                   <RecipeImport mode="photo" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/add/import/bulk-photos"
+              element={
+                <ProtectedRoute requireAuth>
+                  <BulkPhotoImport />
                 </ProtectedRoute>
               }
             />
