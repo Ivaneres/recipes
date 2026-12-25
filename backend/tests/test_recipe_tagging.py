@@ -33,6 +33,7 @@ def test_tag_prompt_has_app_vocabulary_and_rules():
     assert "title case" in prompt
     assert "make ahead" in prompt
     assert "sparingly" in prompt
+    assert "explicitly mentions make-ahead" in prompt
 
 
 def test_normalize_tags_canonicalises_and_dedupes():
