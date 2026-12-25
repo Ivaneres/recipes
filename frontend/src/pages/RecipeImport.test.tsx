@@ -88,6 +88,19 @@ describe('RecipeImport (photo mode)', () => {
     expect(screen.getByText('Imported from photos')).toBeInTheDocument()
   })
 
+  it('shows a clear message when the upload is rejected as too large', async () => {
+    mockPost.mockRejectedValueOnce({ response: { status: 413, data: '' } })
+    renderPhotoImport()
+
+    const input = screen.getByLabelText('Recipe photos') as HTMLInputElement
+    await userEvent.upload(input, [new File(['front'], 'front.jpg', { type: 'image/jpeg' })])
+    await userEvent.click(screen.getByRole('button', { name: /Next: Preview/ }))
+
+    expect(
+      await screen.findByText('Those photos are too large to upload together. Try fewer photos or smaller images.')
+    ).toBeInTheDocument()
+  })
+
   it('uploads the selected photo as cover before confirming import', async () => {
     mockPost
       .mockResolvedValueOnce({ data: preview })

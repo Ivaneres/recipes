@@ -173,11 +173,16 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
       setStep(2);
     } catch (err: unknown) {
       console.error('Error reading recipe photos:', err);
-      const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      const response = (err as {
+        response?: { status?: number; data?: { detail?: unknown } };
+      })?.response;
+      const detail = response?.data?.detail;
       setError(
-        typeof detail === 'string'
-          ? detail
-          : 'Could not read a recipe from those photos. Try clearer photos or create the recipe manually.'
+        response?.status === 413
+          ? 'Those photos are too large to upload together. Try fewer photos or smaller images.'
+          : typeof detail === 'string'
+            ? detail
+            : 'Could not read a recipe from those photos. Try clearer photos or create the recipe manually.'
       );
     } finally {
       setLoading(false);
