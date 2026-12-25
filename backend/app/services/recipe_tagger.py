@@ -17,7 +17,8 @@ MAX_TAGS = 6
 
 TAG_RULES = """Tagging rules:
 - Return 3 to 6 concise tags in Title Case, no duplicates, and no leading '#'.
-- Prefer this app vocabulary when it genuinely applies: Vegetarian, Vegan, High protein, Under 30, No cook, One pot, Baking, Breakfast, Brunch, Lunch, Dinner, Snack, Dessert, Weeknight, Weekend, Comfort food, Healthy, Spicy, Kid friendly.
+- Prefer this app vocabulary when it genuinely applies: Vegetarian, Vegan, High protein, Under 30, No cook, One pot, Make ahead, Baking, Breakfast, Brunch, Lunch, Dinner, Snack, Dessert, Weeknight, Weekend, Comfort food, Healthy, Spicy, Kid friendly.
+- Use "Make ahead" sparingly. Only include it when the recipe is explicitly described as make-ahead or freezer-friendly, or genuinely needs components prepared or chilled well in advance. Do not add it merely because leftovers keep for a day or prep is quick.
 - You may add up to two short, obvious cuisine or dish tags from the recipe text (for example Italian, Thai, Soup, Pasta, Salad, Curry).
 - Only tag what is supported by the recipe title, ingredients, method, times, servings, difficulty or calories. Never invent dietary, cuisine or timing claims.
 - Vegetarian: no meat, fish or seafood. Vegan: also no dairy, eggs or honey.
@@ -47,6 +48,8 @@ _CANONICAL_TAGS = {
     "nocook": "No cook",
     "one pot": "One pot",
     "one-pot": "One pot",
+    "make ahead": "Make ahead",
+    "make-ahead": "Make ahead",
     "baking": "Baking",
     "breakfast": "Breakfast",
     "brunch": "Brunch",
@@ -67,9 +70,7 @@ _CANONICAL_TAGS = {
     "breakfasts": "Breakfast",
 }
 
-_GENERIC_TAGS = frozenset(
-    {"food", "recipe", "meal", "easy", "tasty", "dishes", "dish", "make ahead", "make-ahead", "make ahead friendly"}
-)
+_GENERIC_TAGS = frozenset({"food", "recipe", "meal", "easy", "tasty", "dishes", "dish"})
 
 
 class TaggingError(Exception):

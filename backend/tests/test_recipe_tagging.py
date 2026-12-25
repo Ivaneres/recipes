@@ -31,7 +31,8 @@ def test_tag_prompt_has_app_vocabulary_and_rules():
     assert "never invent" in prompt
     assert "3 to 6" in prompt
     assert "title case" in prompt
-    assert "make ahead" not in prompt
+    assert "make ahead" in prompt
+    assert "sparingly" in prompt
 
 
 def test_normalize_tags_canonicalises_and_dedupes():
@@ -51,7 +52,7 @@ def test_normalize_tags_canonicalises_and_dedupes():
             "Pasta",
         ]
     )
-    assert tags == ["Baking", "Vegetarian", "Under 30", "High protein", "Soup", "Salad"]
+    assert tags == ["Baking", "Vegetarian", "Under 30", "High protein", "Make ahead", "Soup"]
 
 
 def test_generate_recipe_tags_builds_context_and_limits_tags():
@@ -90,7 +91,7 @@ def test_generate_recipe_tags_builds_context_and_limits_tags():
         },
         complete=fake_complete,
     )
-    assert tags == ["Baking", "Vegetarian", "Under 30", "High protein", "Dessert", "Soup"]
+    assert tags == ["Baking", "Vegetarian", "Under 30", "High protein", "Make ahead", "Dessert"]
     assert "Title: Lemon Drizzle Loaf" in seen["text"]
     assert "Description: A bright loaf" in seen["text"]
     assert "225 g plain flour" in seen["text"]
