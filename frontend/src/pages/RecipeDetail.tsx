@@ -62,6 +62,7 @@ export default function RecipeDetail() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [retagging, setRetagging] = useState(false);
+  const [removingTag, setRemovingTag] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<{ display: string; x: number; y: number } | null>(null);
   const { isAdmin, isGuest, user } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
@@ -118,6 +119,26 @@ export default function RecipeDetail() {
       navigate('/recipes');
     } catch (error) {
       console.error('Error deleting recipe:', error);
+    }
+  };
+
+  const handleRemoveTag = async (tagToRemove: string) => {
+    if (!recipe || removingTag) return;
+    const nextTags = (recipe.tags ?? []).filter((tag) => tag !== tagToRemove);
+    setRemovingTag(tagToRemove);
+    try {
+      const response = await api.put<Recipe>(`/recipes/${recipe.id}`, { tags: nextTags });
+      setRecipe(response.data);
+    } catch (err: unknown) {
+      console.error('Error removing tag:', err);
+      const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      push({
+        kind: 'error',
+        title: 'Could not remove tag',
+        message: typeof detail === 'string' ? detail : 'Try again in a moment.',
+      });
+    } finally {
+      setRemovingTag(null);
     }
   };
 
@@ -272,11 +293,26 @@ export default function RecipeDetail() {
           {description && <p>{description}</p>}
           {(tags.length > 0 || canEdit) && (
             <div className="h-tag-row">
-              {tags.map((tag, idx) => (
-                <span key={`${tag}-${idx}`} className="h-tag">
-                  {tag}
-                </span>
-              ))}
+              {tags.map((tag, idx) =>
+                canEdit ? (
+                  <button
+                    key={`${tag}-${idx}`}
+                    type="button"
+                    className="h-tag h-tag-removable"
+                    onClick={() => void handleRemoveTag(tag)}
+                    disabled={removingTag !== null}
+                    aria-label={`Remove tag ${tag}`}
+                    title={`Remove ${tag}`}
+                  >
+                    {tag}
+                    <Icon name="x" size={12} />
+                  </button>
+                ) : (
+                  <span key={`${tag}-${idx}`} className="h-tag">
+                    {tag}
+                  </span>
+                )
+              )}
               {canEdit && (
                 <button
                   type="button"

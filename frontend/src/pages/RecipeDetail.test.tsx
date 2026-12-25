@@ -6,6 +6,7 @@ import RecipeDetail from './RecipeDetail'
 
 const mockGet = vi.fn()
 const mockPost = vi.fn()
+const mockPut = vi.fn()
 const mockDelete = vi.fn()
 const mockPush = vi.fn()
 
@@ -13,6 +14,7 @@ vi.mock('../services/api', () => ({
   default: {
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
+    put: (...args: unknown[]) => mockPut(...args),
     delete: (...args: unknown[]) => mockDelete(...args),
   },
 }))
@@ -106,5 +108,41 @@ describe('RecipeDetail tags', () => {
     expect(mockPush).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'success', title: 'Tags updated' })
     )
+  })
+
+  it('lets the recipe owner remove a tag directly from the recipe page', async () => {
+    mockGet.mockResolvedValueOnce({ data: baseRecipe })
+    mockPut.mockResolvedValueOnce({ data: { ...baseRecipe, tags: ['Soup'] } })
+    renderDetail()
+
+    expect(await screen.findByText('Lentil Soup')).toBeInTheDocument()
+    const removeButton = screen.getByRole('button', { name: 'Remove tag Vegetarian' })
+    await userEvent.click(removeButton)
+
+    await waitFor(() => {
+      expect(mockPut).toHaveBeenCalledWith('/recipes/1', { tags: ['Soup'] })
+    })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove tag Vegetarian' })).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Remove tag Soup' })).toBeInTheDocument()
+  })
+
+  it('shows an error toast and keeps tags if removal fails', async () => {
+    mockGet.mockResolvedValueOnce({ data: baseRecipe })
+    mockPut.mockRejectedValueOnce({ response: { data: { detail: 'Could not save' } } })
+    renderDetail()
+
+    expect(await screen.findByText('Lentil Soup')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove tag Soup' }))
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'error',
+          title: 'Could not remove tag',
+          message: 'Could not save',
+        })
+      )
+    })
+    expect(screen.getByRole('button', { name: 'Remove tag Soup' })).toBeInTheDocument()
   })
 })
