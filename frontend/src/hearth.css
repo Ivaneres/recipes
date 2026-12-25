@@ -1651,8 +1651,9 @@
   .h-searchbox { width: 100%; }
   .h-searchbox kbd { display: none; }
   .h-scope-row { margin-bottom: 18px; }
-  .h-scope-switch { display: flex; width: 100%; }
-  .h-scope-switch button { flex: 1; min-height: 44px; padding: 0 12px; }
+  .h-scope-switch { display: flex; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .h-scope-switch::-webkit-scrollbar { display: none; }
+  .h-scope-switch button { flex: 1 0 auto; min-height: 44px; padding: 0 8px; gap: 4px; font-size: 11.5px; }
   .h-feature { grid-template-columns: 1fr; border-radius: 26px; margin-bottom: 30px; }
   .h-feature-img { min-height: 0; aspect-ratio: 4 / 3; }
   .h-feature-body { padding: 24px 22px 26px; }

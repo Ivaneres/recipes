@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useFavorites } from '../context/FavoritesContext';
@@ -20,14 +20,19 @@ import {
 import { clearCookProgress, loadCookProgress } from '../utils/cookStorage';
 import { handleImageError, resolveImageUrl } from '../utils/imageUrl';
 
-type RecipeScope = 'all' | 'mine';
+type RecipeScope = 'all' | 'mine' | 'favourites';
 
 export default function RecipeList() {
   const { isGuest, user } = useAuth();
-  const { favorites } = useFavorites();
+  const { favorites, loading: favoritesLoading } = useFavorites();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [recipes, setRecipes] = React.useState<Recipe[]>([]);
-  const [scope, setScope] = React.useState<RecipeScope>('all');
+  const requestedScope = searchParams.get('view');
+  const scope: RecipeScope =
+    requestedScope === 'favourites' || (requestedScope === 'mine' && !isGuest)
+      ? requestedScope
+      : 'all';
   const [search, setSearch] = React.useState('');
   const [filter, setFilter] = React.useState<FilterId>('All');
   const [loading, setLoading] = React.useState(true);
@@ -76,7 +81,15 @@ export default function RecipeList() {
     [myRecipes]
   );
   const isMine = scope === 'mine' && !isGuest;
-  const scopedRecipes = isMine ? myRecipes : recipes;
+  const isFavourites = scope === 'favourites';
+  const scopedRecipes = isFavourites ? favorites : isMine ? myRecipes : recipes;
+  const scopeLoading = loading || (isFavourites && favoritesLoading);
+  const setScope = (next: RecipeScope) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === 'all') params.delete('view');
+    else params.set('view', next);
+    setSearchParams(params, { replace: true });
+  };
 
   const handleAutoTagUntagged = async () => {
     if (taggingUntagged || untaggedMine.length === 0) return;
@@ -187,18 +200,18 @@ export default function RecipeList() {
         </div>
       </section>
 
-      {!isGuest && (
-        <div className="h-scope-row">
-          <div className="h-scope-switch" role="group" aria-label="Recipe view">
-            <button
-              type="button"
-              className={scope === 'all' ? 'active' : ''}
-              onClick={() => setScope('all')}
-              aria-pressed={scope === 'all'}
-            >
-              All recipes
-              {!loading && <span className="n">{recipes.length}</span>}
-            </button>
+      <div className="h-scope-row">
+        <div className="h-scope-switch" role="group" aria-label="Recipe view">
+          <button
+            type="button"
+            className={scope === 'all' ? 'active' : ''}
+            onClick={() => setScope('all')}
+            aria-pressed={scope === 'all'}
+          >
+            All recipes
+            {!loading && <span className="n">{recipes.length}</span>}
+          </button>
+          {!isGuest && (
             <button
               type="button"
               className={scope === 'mine' ? 'active' : ''}
@@ -208,9 +221,18 @@ export default function RecipeList() {
               My recipes
               {!loading && <span className="n">{myRecipes.length}</span>}
             </button>
-          </div>
+          )}
+          <button
+            type="button"
+            className={scope === 'favourites' ? 'active' : ''}
+            onClick={() => setScope('favourites')}
+            aria-pressed={scope === 'favourites'}
+          >
+            Your favourites
+            {!favoritesLoading && <span className="n">{favorites.length}</span>}
+          </button>
         </div>
-      )}
+      </div>
 
       {resumeItem && (
         <section className="h-resume" aria-label="Continue cooking">
@@ -234,7 +256,7 @@ export default function RecipeList() {
         </section>
       )}
 
-      {!loading && !error && featured && (
+      {!scopeLoading && !error && featured && (
         <section className="h-feature" aria-labelledby="featured-title">
           <Link className="h-feature-img" to={`/recipes/${featured.id}`} aria-label={`View ${featured.title}`}>
             <img
@@ -289,10 +311,12 @@ export default function RecipeList() {
       <section id="catalogue" aria-labelledby="all-recipes-title">
         <div className="h-sec-head">
           <div>
-            <h2 id="all-recipes-title">{isMine ? 'Your recipes' : 'Find your next favourite'}</h2>
+            <h2 id="all-recipes-title">
+              {isFavourites ? 'Your favourites' : isMine ? 'Your recipes' : 'Find your next favourite'}
+            </h2>
             <p className="count">
-              {loading ? 'Loading recipes…' : `${visible.length} of ${scopedRecipes.length} recipes`}
-              {favorites.length > 0 ? ` · ${favorites.length} saved` : ''}
+              {scopeLoading ? 'Loading recipes…' : `${visible.length} of ${scopedRecipes.length} recipes`}
+              {!isFavourites && favorites.length > 0 ? ` · ${favorites.length} saved` : ''}
             </p>
           </div>
           {!isGuest && (
@@ -339,7 +363,7 @@ export default function RecipeList() {
               aria-pressed={filter === f.id}
             >
               {f.label}
-              {!loading && <span className="n">{countFor(f.id)}</span>}
+              {!scopeLoading && <span className="n">{countFor(f.id)}</span>}
             </button>
           ))}
         </div>
@@ -354,7 +378,7 @@ export default function RecipeList() {
           </div>
         )}
 
-        {loading ? (
+        {scopeLoading ? (
           <div className="h-grid" aria-label="Loading recipes">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="h-skeleton">
@@ -371,18 +395,24 @@ export default function RecipeList() {
           <div className="h-empty" style={{ marginTop: 18 }}>
             <strong>
               {scopedRecipes.length === 0
-                ? isMine
-                  ? 'No recipes of your own yet'
-                  : 'No recipes yet'
+                ? isFavourites
+                  ? 'No favourites yet'
+                  : isMine
+                    ? 'No recipes of your own yet'
+                    : 'No recipes yet'
                 : 'Nothing on the menu for that search'}
             </strong>
             <p>
               {scopedRecipes.length === 0
-                ? isMine
-                  ? 'Add your first recipe and it will show up here.'
-                  : isGuest
-                    ? 'The catalogue is empty right now. Check back soon.'
-                    : 'Add your first recipe to get the kitchen going.'
+                ? isFavourites
+                  ? isGuest
+                    ? 'Tap the heart on any recipe card to keep it here on this device.'
+                    : 'Tap the heart on any recipe card and your favourites will wait for you here.'
+                  : isMine
+                    ? 'Add your first recipe and it will show up here.'
+                    : isGuest
+                      ? 'The catalogue is empty right now. Check back soon.'
+                      : 'Add your first recipe to get the kitchen going.'
                 : 'Try another ingredient, or clear the search and filters to see everything.'}
             </p>
             <div style={{ marginTop: 18, display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -398,7 +428,21 @@ export default function RecipeList() {
                   Clear search &amp; filters
                 </button>
               )}
-              {!isGuest && scopedRecipes.length === 0 && (
+              {isFavourites && scopedRecipes.length === 0 && (
+                <button
+                  type="button"
+                  className="h-btn h-btn-primary"
+                  onClick={() => {
+                    setSearch('');
+                    setFilter('All');
+                    setScope('all');
+                  }}
+                >
+                  <Icon name="book" />
+                  Browse all recipes
+                </button>
+              )}
+              {!isGuest && !isFavourites && scopedRecipes.length === 0 && (
                 <Link to="/add" className="h-btn h-btn-primary">
                   <Icon name="plus" />
                   Add a recipe

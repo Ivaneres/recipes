@@ -40,9 +40,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <NavLink to="/recipes" className={({ isActive }) => (isActive ? 'active' : '')}>
               Recipes
             </NavLink>
-            <NavLink to="/saved" className={({ isActive }) => (isActive ? 'active' : '')}>
-              Saved
-            </NavLink>
             {isGuest ? (
               <button type="button" onClick={() => openAuth('plans')}>
                 Meal plans
@@ -81,10 +78,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <NavLink to="/recipes" className={({ isActive }) => (isActive ? 'active' : '')}>
             <Icon name="book" />
             <span>Recipes</span>
-          </NavLink>
-          <NavLink to="/saved" className={({ isActive }) => (isActive ? 'active' : '')}>
-            <Icon name="heart" />
-            <span>Saved</span>
           </NavLink>
           <NavLink to="/cook" className={({ isActive }) => (isActive ? 'active' : '')}>
             <Icon name="flame" />

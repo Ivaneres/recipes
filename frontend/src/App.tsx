@@ -4,7 +4,6 @@ import { FavoritesProvider } from './context/FavoritesContext';
 import { AuthSheetProvider } from './components/hearth/AuthSheet';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
-import Saved from './pages/Saved';
 import Login from './pages/Login';
 import RecipeList from './pages/RecipeList';
 import RecipeDetail from './pages/RecipeDetail';
@@ -60,14 +59,7 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/saved"
-              element={
-                <ProtectedRoute>
-                  <Saved />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/saved" element={<Navigate to="/recipes?view=favourites" replace />} />
             <Route
               path="/recipes/:id/edit"
               element={

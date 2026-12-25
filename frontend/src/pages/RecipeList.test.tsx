@@ -12,6 +12,7 @@ let authState: { user: { id: number; username: string; email: string; role: 'rea
   user: { id: 1, username: 'me', email: 'me@example.com', role: 'reader' },
   isGuest: false,
 }
+let favoritesState: Recipe[] = []
 
 vi.mock('../services/api', () => ({
   default: {
@@ -26,9 +27,10 @@ vi.mock('../context/AuthContext', () => ({
 
 vi.mock('../context/FavoritesContext', () => ({
   useFavorites: () => ({
-    favorites: [],
-    isFavorite: () => false,
+    favorites: favoritesState,
+    isFavorite: (id: number) => favoritesState.some((recipe) => recipe.id === id),
     toggleFavorite: mockToggleFavorite,
+    loading: false,
   }),
 }))
 
@@ -55,9 +57,9 @@ const recipes: Recipe[] = [
   { ...baseRecipe, id: 2, title: 'Their Soup', created_by: 2 },
 ]
 
-function renderList() {
+function renderList(initialEntries: string[] = ['/recipes']) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={initialEntries}>
       <RecipeList />
     </MemoryRouter>
   )
@@ -70,6 +72,7 @@ describe('RecipeList ownership scope', () => {
       user: { id: 1, username: 'me', email: 'me@example.com', role: 'reader' },
       isGuest: false,
     }
+    favoritesState = []
     mockGet.mockResolvedValue({ data: recipes })
   })
 
@@ -139,7 +142,30 @@ describe('RecipeList ownership scope', () => {
     expect(screen.getByRole('button', { name: 'Auto-tag 2 untagged' })).toBeInTheDocument()
   })
 
-  it('hides the ownership switch for guests', async () => {
+  it('shows Your favourites as a selector view with only saved recipes', async () => {
+    favoritesState = [recipes[1]]
+    renderList()
+    await screen.findByTestId('recipe-card-1')
+
+    await userEvent.click(screen.getByRole('button', { name: /Your favourites/ }))
+
+    await waitFor(() => expect(screen.queryByTestId('recipe-card-1')).not.toBeInTheDocument())
+    expect(screen.getByTestId('recipe-card-2')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Your favourites' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Your favourites/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('1 of 1 recipes')).toBeInTheDocument()
+  })
+
+  it('shows an empty favourites state with a browse action', async () => {
+    renderList(['/recipes?view=favourites'])
+    expect(await screen.findByText('No favourites yet')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /Browse all recipes/ }))
+    expect(await screen.findByTestId('recipe-card-1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /All recipes/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows favourites but hides My recipes for guests', async () => {
     authState = {
       user: { id: 0, username: 'Guest', email: '', role: 'reader' },
       isGuest: true,
@@ -147,6 +173,7 @@ describe('RecipeList ownership scope', () => {
     renderList()
     await screen.findByTestId('recipe-card-1')
     expect(screen.queryByRole('button', { name: /My recipes/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /All recipes/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /All recipes/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Your favourites/ })).toBeInTheDocument()
   })
 })
