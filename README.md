@@ -5,7 +5,7 @@ A web application for collecting, managing, and planning recipes with role-based
 ## Features
 
 - **Recipe Management**: Create, edit, and organize recipes
-- **Recipe Import**: Extract recipes from URLs (Instagram, websites, etc.) or from one or more photos/scans using OCR and an AI vision model
+- **Recipe Import**: Extract recipes from URLs (Instagram, websites, etc.) or from one or more photos/scans using OCR and an AI vision model, with automatic AI tagging and re-tagging
 - **User Roles**: Admin (create/edit) and Reader (view only)
 - **Admin Features**: Comments, notes, and ratings on recipes
 - **Meal Planning**: Create meal plans with aggregated ingredient lists and time summaries

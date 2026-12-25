@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { Icon } from '../components/hearth/Icon';
+import { TagEditor } from '../components/hearth/TagEditor';
 import type { Ingredient } from '../types/recipe';
 
 interface PreviewRecipe {
@@ -15,6 +16,7 @@ interface PreviewRecipe {
   difficulty?: string | null;
   calories?: number | null;
   source_url?: string | null;
+  tags?: string[] | null;
 }
 
 interface CoverCrop {
@@ -150,6 +152,7 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
   const [servings, setServings] = React.useState<number | ''>('');
   const [difficulty, setDifficulty] = React.useState('');
   const [calories, setCalories] = React.useState<number | ''>('');
+  const [tags, setTags] = React.useState<string[]>([]);
   const [selectedCoverUrl, setSelectedCoverUrl] = React.useState<string | null>(null);
   const [importing, setImporting] = React.useState(false);
   const [rawIngredientText, setRawIngredientText] = React.useState('');
@@ -217,6 +220,7 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
     setServings(data.recipe.servings ?? '');
     setDifficulty(data.recipe.difficulty ?? '');
     setCalories(data.recipe.calories ?? '');
+    setTags(data.recipe.tags ?? []);
   };
 
   const handleFetchPreview = async (e: React.FormEvent) => {
@@ -373,6 +377,7 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
           difficulty: difficulty || null,
           calories: calories === '' ? null : Number(calories),
           source_url: previewData?.recipe?.source_url || (mode === 'url' ? url.trim() : '') || null,
+          tags,
         },
         is_private: isPrivate,
         cover_image_url: coverImageUrl,
@@ -625,6 +630,18 @@ export default function RecipeImport({ mode = 'url' }: RecipeImportProps) {
                   <label htmlFor="import-calories">Calories (per serving)</label>
                   <input id="import-calories" className="h-input" type="number" min={0} value={calories} onChange={(e) => setCalories(e.target.value === '' ? '' : Number(e.target.value))} placeholder="e.g. 420" />
                 </div>
+              </div>
+              <div className="h-field" style={{ marginTop: 16 }}>
+                <label>Tags</label>
+                <TagEditor
+                  tags={tags}
+                  onChange={setTags}
+                  placeholder="Add a tag, e.g. Vegetarian"
+                  emptyText="No tags suggested for this recipe yet."
+                />
+                <span className="h-field-hint">
+                  Auto-suggested by AI from the recipe. Edit or remove anything before importing.
+                </span>
               </div>
             </section>
 

@@ -1,6 +1,7 @@
+import logging
 import re
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func, cast, String
@@ -20,6 +21,8 @@ from app.schemas.recipe import (
     Ingredient,
     SourceImagesResponse,
     ReimportImageRequest,
+    TagSuggestionRequest,
+    TagSuggestionResponse,
 )
 from app.services.image_service import save_uploaded_image, save_image_from_url
 from app.services.recipe_service import serialize_recipe, serialize_recipes, get_rating_stats, get_favorite_ids
@@ -37,8 +40,38 @@ from app.services.recipe_photo_import import (
     PhotoImportNotConfiguredError,
     extract_recipe_from_photos,
 )
+from app.services.recipe_tagger import (
+    TaggingError,
+    TaggingInputError,
+    TaggingNotConfiguredError,
+    generate_recipe_tags,
+)
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
+logger = logging.getLogger(__name__)
+
+
+def _recipe_tag_payload(recipe: Recipe) -> Dict[str, Any]:
+    return {
+        "title": recipe.title,
+        "description": recipe.description,
+        "ingredients": recipe.ingredients,
+        "instructions": recipe.instructions,
+        "prep_time_minutes": recipe.prep_time_minutes,
+        "cook_time_minutes": recipe.cook_time_minutes,
+        "servings": recipe.servings,
+        "difficulty": recipe.difficulty,
+        "calories": recipe.calories,
+    }
+
+
+def _auto_tags_for_payload(payload: Dict[str, Any]) -> List[str]:
+    """Auto-tagging is best-effort on imports; never fail the import if the model is unavailable."""
+    try:
+        return generate_recipe_tags(payload)
+    except TaggingError as exc:
+        logger.info("Auto-tagging skipped: %s", exc)
+        return []
 
 
 @router.get("", response_model=List[RecipeResponse])
@@ -140,6 +173,30 @@ def _get_editable_recipe(recipe_id: int, db: Session, current_user: User) -> Rec
     if recipe.created_by != current_user.id and current_user.role != UserRole.ADMIN:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not enough permissions")
     return recipe
+
+
+@router.post("/{recipe_id}/retag", response_model=RecipeResponse)
+async def retag_recipe(
+    recipe_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Replace a recipe's tags with fresh AI-suggested tags (creator or admin)."""
+    recipe = _get_editable_recipe(recipe_id, db, current_user)
+    try:
+        tags = await run_in_threadpool(generate_recipe_tags, _recipe_tag_payload(recipe))
+    except TaggingInputError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except TaggingNotConfiguredError as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
+    except TaggingError as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+    db.query(RecipeTag).filter(RecipeTag.recipe_id == recipe_id).delete()
+    for tag_name in tags:
+        db.add(RecipeTag(recipe_id=recipe_id, tag=tag_name))
+    db.commit()
+    db.refresh(recipe)
+    return serialize_recipes(db, [recipe], current_user)[0]
 
 
 @router.get("/{recipe_id}/source-images", response_model=SourceImagesResponse)
@@ -357,7 +414,26 @@ async def import_preview(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Could not extract recipe from URL. The page loaded, but no recipe data was found.",
         )
-    return preview
+    recipe_payload = dict(preview.get("recipe") or {})
+    tags = await run_in_threadpool(_auto_tags_for_payload, recipe_payload)
+    return {**preview, "recipe": {**recipe_payload, "tags": tags}}
+
+
+@router.post("/suggest-tags", response_model=TagSuggestionResponse, status_code=status.HTTP_200_OK)
+async def suggest_recipe_tags(
+    body: TagSuggestionRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Suggest tags for unsaved recipe content using the LLM."""
+    try:
+        tags = await run_in_threadpool(generate_recipe_tags, body.model_dump())
+    except TaggingInputError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except TaggingNotConfiguredError as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
+    except TaggingError as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+    return {"tags": tags}
 
 
 @router.post("/import/photo", status_code=status.HTTP_200_OK)
@@ -461,8 +537,11 @@ async def import_confirm(
     db.add(db_recipe)
     db.commit()
     db.refresh(db_recipe)
-    if recipe_data.tags:
-        for tag_name in recipe_data.tags:
+    tags = recipe_data.tags
+    if tags is None:
+        tags = await run_in_threadpool(_auto_tags_for_payload, recipe_data.model_dump())
+    if tags:
+        for tag_name in tags:
             name = str(tag_name).strip()
             if name:
                 db.add(RecipeTag(recipe_id=db_recipe.id, tag=name))
@@ -485,6 +564,7 @@ async def import_recipe(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Could not extract recipe from URL"
         )
+    tags = await run_in_threadpool(_auto_tags_for_payload, recipe_data.model_dump())
     
     # Create recipe from extracted data
     db_recipe = Recipe(
@@ -504,6 +584,11 @@ async def import_recipe(
     db.add(db_recipe)
     db.commit()
     db.refresh(db_recipe)
+    if tags:
+        for tag_name in tags:
+            db.add(RecipeTag(recipe_id=db_recipe.id, tag=tag_name))
+        db.commit()
+        db.refresh(db_recipe)
 
     return serialize_recipe(db_recipe)
 

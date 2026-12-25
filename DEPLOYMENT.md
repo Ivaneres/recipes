@@ -107,8 +107,9 @@ ALLOWED_IMAGE_EXTENSIONS=[".jpg",".jpeg",".png",".gif",".webp"]
 # CORS - Update with your frontend domain
 CORS_ORIGINS=["https://yourdomain.com","https://www.yourdomain.com"]
 
-# Photo/OCR recipe import (optional; leave empty to disable)
+# Photo/OCR recipe import and auto-tagging (optional; leave empty to disable)
 OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
 OPENAI_VISION_MODEL=gpt-5.6-luna
 ```
 

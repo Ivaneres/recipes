@@ -168,6 +168,35 @@ describe('RecipeImport (photo mode)', () => {
     ).toBeInTheDocument()
   })
 
+  it('shows and lets the user edit auto-suggested tags before importing', async () => {
+    const taggedPreview = {
+      ...preview,
+      recipe: { ...preview.recipe, tags: ['Baking', 'Vegetarian'] },
+    }
+    mockPost
+      .mockResolvedValueOnce({ data: taggedPreview })
+      .mockResolvedValueOnce({ data: { image_url: '/uploads/scan.jpg' } })
+      .mockResolvedValueOnce({ data: { id: 44 } })
+    renderPhotoImport()
+
+    const input = screen.getByLabelText('Recipe photos') as HTMLInputElement
+    await userEvent.upload(input, [new File(['front'], 'front.jpg', { type: 'image/jpeg' })])
+    await userEvent.click(screen.getByRole('button', { name: /Next: Preview/ }))
+
+    expect(await screen.findByLabelText('Remove tag Baking')).toBeInTheDocument()
+    expect(screen.getByLabelText('Remove tag Vegetarian')).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Remove tag Vegetarian'))
+    await userEvent.type(screen.getByLabelText('Add tag'), 'Dessert{Enter}')
+    expect(screen.getByLabelText('Remove tag Dessert')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /Import recipe/ }))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/recipes/44'))
+    const confirmBody = mockPost.mock.calls[2][1]
+    expect(confirmBody).toMatchObject({
+      recipe: { tags: ['Baking', 'Dessert'] },
+    })
+  })
+
   it('uploads the selected photo as cover before confirming import', async () => {
     mockPost
       .mockResolvedValueOnce({ data: preview })

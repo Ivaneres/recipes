@@ -54,6 +54,7 @@ PHOTO_GUESS = {
     "servings": 10,
     "difficulty": "Easy",
     "calories": 310,
+    "tags": ["#baking", "vegetarian", "under 30 minutes", "Baking", "Food"],
 }
 
 
@@ -68,6 +69,8 @@ def test_photo_prompt_is_ocr_and_does_not_invent_recipes():
     assert "0-1000" in prompt
     assert "hero food photo" in prompt
     assert "no food photo" in prompt
+    assert "tagging rules" in prompt
+    assert "vegetarian" in prompt
 
 
 def test_prepare_vision_jpegs_respects_exif_orientation():
@@ -113,6 +116,7 @@ def test_extract_recipe_from_photos_returns_preview_payload():
     assert recipe["servings"] == 10
     assert recipe["difficulty"] == "Easy"
     assert recipe["calories"] == 310
+    assert recipe["tags"] == ["Baking", "Vegetarian", "Under 30"]
     assert recipe["ingredients"] == [
         {"name": "plain flour", "quantity": 225.0, "unit": "g"},
         {"name": "unsalted butter, softened", "quantity": 225.0, "unit": "g"},

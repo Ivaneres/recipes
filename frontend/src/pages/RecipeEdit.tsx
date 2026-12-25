@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import RichTextEditor from '../components/RichTextEditor';
 import { Icon } from '../components/hearth/Icon';
 import { SourceImageDialog } from '../components/hearth/SourceImageDialog';
+import { TagEditor } from '../components/hearth/TagEditor';
 import { handleImageError, resolveImageUrl } from '../utils/imageUrl';
 import { useToast } from '../components/ui/Toast';
 import type { Ingredient, Recipe } from '../types/recipe';
@@ -43,8 +44,8 @@ export default function RecipeEdit() {
   const [calories, setCalories] = useState<number | ''>('');
   const [sourceUrl, setSourceUrl] = useState('');
   const [tags, setTags] = useState<string[]>([]);
-  const [tagInput, setTagInput] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
+  const [tagging, setTagging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingRecipe, setLoadingRecipe] = useState(!isNew);
   const [error, setError] = useState('');
@@ -115,19 +116,40 @@ export default function RecipeEdit() {
   };
   const removeIngredient = (index: number) => setIngredients(ingredients.filter((_, i) => i !== index));
 
-  const addTag = () => {
-    const next = tagInput.trim();
-    if (next && !tags.some((t) => t.toLowerCase() === next.toLowerCase())) {
-      setTags([...tags, next]);
-      setTagInput('');
+  const canSuggestTags = Boolean(title.trim() || instructions.trim() || ingredients.some((ing) => (ing.name ?? '').trim()));
+
+  const handleSuggestTags = async () => {
+    if (tagging || !canSuggestTags) return;
+    setTagging(true);
+    try {
+      const response = await api.post<{ tags: string[] }>('/recipes/suggest-tags', {
+        title: title.trim(),
+        description: description || null,
+        ingredients: ingredients.filter((ing) => (ing.name ?? '').trim()),
+        instructions: instructions || null,
+        prep_time_minutes: prepTime === '' ? null : Number(prepTime),
+        cook_time_minutes: cookTime === '' ? null : Number(cookTime),
+        servings: servings === '' ? null : Number(servings),
+        difficulty: difficulty || null,
+        calories: calories === '' ? null : Number(calories),
+      });
+      setTags(response.data.tags ?? []);
+      push({
+        kind: 'success',
+        title: 'Tags suggested',
+        message: 'Review the tags, then save your changes.',
+      });
+    } catch (err: unknown) {
+      console.error('Error suggesting tags:', err);
+      const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      push({
+        kind: 'error',
+        title: 'Could not suggest tags',
+        message: typeof detail === 'string' ? detail : 'Try again in a moment.',
+      });
+    } finally {
+      setTagging(false);
     }
-  };
-  const removeTag = (tagToRemove: string, e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    setTags(tags.filter((t) => t !== tagToRemove));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -139,7 +161,7 @@ export default function RecipeEdit() {
         title,
         cover_image: coverImage || null,
         description: description || null,
-        ingredients: ingredients.filter((ing) => ing.name.trim()),
+        ingredients: ingredients.filter((ing) => (ing.name ?? '').trim()),
         instructions: instructions || null,
         prep_time_minutes: prepTime === '' ? null : Number(prepTime),
         cook_time_minutes: cookTime === '' ? null : Number(cookTime),
@@ -418,34 +440,21 @@ export default function RecipeEdit() {
           <section className="h-panel">
             <div className="h-panel-head">
               <h2>Tags</h2>
-              <span className="h-tag">Used to filter recipes</span>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <input
-                className="h-input"
-                style={{ flex: '1 1 220px' }}
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    addTag();
-                  }
-                }}
-                placeholder="Add a tag, e.g. Vegetarian"
-              />
-              <button type="button" className="h-btn h-btn-ghost" onClick={addTag}>
-                Add
+              <button
+                type="button"
+                className="h-btn h-btn-ghost h-btn-sm"
+                onClick={() => void handleSuggestTags()}
+                disabled={tagging || !canSuggestTags}
+                title={!canSuggestTags ? 'Add a title or recipe details first' : undefined}
+              >
+                <Icon name="spark" />
+                {tagging ? 'Tagging…' : tags.length ? 'Re-tag with AI' : 'Suggest tags'}
               </button>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-              {tags.map((tag, idx) => (
-                <button key={`${tag}-${idx}`} type="button" className="h-tag-btn" onClick={(e) => removeTag(tag, e)}>
-                  {tag} <span aria-hidden="true">×</span>
-                </button>
-              ))}
-              {tags.length === 0 && <span className="h-muted" style={{ fontSize: 13 }}>No tags yet.</span>}
-            </div>
+            <TagEditor tags={tags} onChange={setTags} placeholder="Add a tag, e.g. Vegetarian" />
+            <span className="h-field-hint" style={{ display: 'block', marginTop: 8 }}>
+              Tags power filters and featured picks. Review AI suggestions before saving.
+            </span>
           </section>
 
           <div className="h-form-actions">

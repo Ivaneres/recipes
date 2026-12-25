@@ -42,6 +42,22 @@ class ParseIngredientsRequest(BaseModel):
     pattern: str = "quantity_unit_name"  # quantity_unit_name | quantity_only | name_only
 
 
+class TagSuggestionRequest(BaseModel):
+    title: str = ""
+    description: Optional[str] = None
+    ingredients: Optional[List[Ingredient]] = None
+    instructions: Optional[str] = None
+    prep_time_minutes: Optional[int] = None
+    cook_time_minutes: Optional[int] = None
+    servings: Optional[int] = None
+    difficulty: Optional[str] = None
+    calories: Optional[int] = None
+
+
+class TagSuggestionResponse(BaseModel):
+    tags: List[str] = []
+
+
 class ImportConfirmRequest(BaseModel):
     recipe: RecipeCreate
     is_private: bool = False

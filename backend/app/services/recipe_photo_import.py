@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.config import settings
 from app.schemas.recipe import Ingredient, RecipeCreate
+from app.services.recipe_tagger import TAG_RULES, normalize_tags
 
 CompleteFn = Callable[[List[bytes]], Dict[str, Any]]
 
@@ -62,7 +63,10 @@ Cover photo detection (photo_boxes):
 - Return at most ONE box per image: the main hero food photo. Use image_index = the 1-based position of the image in the upload order.
 - Box coordinates are relative to the full image on a 0-1000 scale: left/top is the top-left corner, right/bottom is the bottom-right corner, with right > left and bottom > top. Crop closely around the food photograph, excluding surrounding page text, headers and margins.
 - If an image has no food photo (for example a text-only recipe page or a screenshot with no dish photo), return no box for that image. Do not guess or invent a box.
-- If a photo fills the entire uploaded image, return its bounds or omit the box."""
+- If a photo fills the entire uploaded image, return its bounds or omit the box.
+
+For the `tags` field:
+""" + TAG_RULES
 
 
 class PhotoRecipeIngredient(BaseModel):
@@ -107,6 +111,10 @@ class PhotoRecipeGuess(BaseModel):
         default=None, description="Only if printed: Easy, Medium, or Hard"
     )
     calories: int | None = Field(default=None, description="Calories per serving, only if stated")
+    tags: list[str] = Field(
+        default_factory=list,
+        description="3-6 concise Title Case recipe tags using the preferred app vocabulary where accurate",
+    )
     photo_boxes: list[PhotoCropBox] = Field(
         default_factory=list,
         description="Bounding boxes (0-1000) of the main food photograph on each uploaded image, if any",
@@ -298,6 +306,7 @@ def _preview_from_guess(guess: PhotoRecipeGuess, image_count: int = 0) -> Dict[s
     if difficulty not in {"Easy", "Medium", "Hard"}:
         difficulty = None
 
+    tags = normalize_tags(guess.tags)
     recipe = RecipeCreate(
         title=title,
         description=(guess.description or "").strip() or None,
@@ -309,6 +318,7 @@ def _preview_from_guess(guess: PhotoRecipeGuess, image_count: int = 0) -> Dict[s
         difficulty=difficulty,
         calories=_positive_int(guess.calories),
         source_url=None,
+        tags=tags or None,
     )
     return {
         "recipe": recipe.model_dump(),

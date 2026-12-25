@@ -60,6 +60,7 @@ export default function RecipeDetail() {
   const [scaleInput, setScaleInput] = useState('1');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const [retagging, setRetagging] = useState(false);
   const [tooltip, setTooltip] = useState<{ display: string; x: number; y: number } | null>(null);
   const { isAdmin, isGuest, user } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
@@ -68,12 +69,10 @@ export default function RecipeDetail() {
   useEffect(() => {
     let canceled = false;
     window.scrollTo(0, 0);
-    /* eslint-disable react-hooks/set-state-in-effect */
     setLoading(true);
     setLoadError(false);
     setScale(1);
     setScaleInput('1');
-    /* eslint-enable react-hooks/set-state-in-effect */
     api
       .get<Recipe>(`/recipes/${id}`)
       .then((res) => {
@@ -117,6 +116,30 @@ export default function RecipeDetail() {
       navigate('/recipes');
     } catch (error) {
       console.error('Error deleting recipe:', error);
+    }
+  };
+
+  const handleRetag = async () => {
+    if (!recipe || retagging) return;
+    setRetagging(true);
+    try {
+      const response = await api.post<Recipe>(`/recipes/${recipe.id}/retag`);
+      setRecipe(response.data);
+      push({
+        kind: 'success',
+        title: 'Tags updated',
+        message: 'Fresh tags were suggested for this recipe.',
+      });
+    } catch (err: unknown) {
+      console.error('Error re-tagging recipe:', err);
+      const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      push({
+        kind: 'error',
+        title: 'Could not re-tag recipe',
+        message: typeof detail === 'string' ? detail : 'Try again in a moment.',
+      });
+    } finally {
+      setRetagging(false);
     }
   };
 
@@ -239,13 +262,25 @@ export default function RecipeDetail() {
           </span>
           <h1>{recipe.title}</h1>
           {description && <p>{description}</p>}
-          {tags.length > 0 && (
+          {(tags.length > 0 || canEdit) && (
             <div className="h-tag-row">
               {tags.map((tag, idx) => (
                 <span key={`${tag}-${idx}`} className="h-tag">
                   {tag}
                 </span>
               ))}
+              {canEdit && (
+                <button
+                  type="button"
+                  className="h-tag-btn h-tag-ai"
+                  onClick={() => void handleRetag()}
+                  disabled={retagging}
+                  aria-label={tags.length ? 'Re-tag recipe with AI' : 'Auto-tag recipe with AI'}
+                >
+                  <Icon name="spark" size={14} />
+                  {retagging ? 'Tagging…' : tags.length ? 'Re-tag with AI' : 'Auto-tag with AI'}
+                </button>
+              )}
             </div>
           )}
           <div className="h-stats">

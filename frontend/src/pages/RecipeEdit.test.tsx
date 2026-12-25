@@ -111,6 +111,22 @@ describe('RecipeEdit (create)', () => {
     expect(screen.getByRole('link', { name: 'Back to recipes' })).toBeInTheDocument()
   })
 
+  it('suggests tags with AI from the current form content', async () => {
+    mockPost.mockResolvedValueOnce({ data: { tags: ['Baking', 'Vegetarian'] } })
+    renderCreate()
+    await userEvent.type(screen.getByTestId('recipe-title'), 'Lemon Cake')
+    await userEvent.click(screen.getByRole('button', { name: /Suggest tags/ }))
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith(
+        '/recipes/suggest-tags',
+        expect.objectContaining({ title: 'Lemon Cake', ingredients: [] })
+      )
+    })
+    expect(await screen.findByLabelText('Remove tag Baking')).toBeInTheDocument()
+    expect(screen.getByLabelText('Remove tag Vegetarian')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Re-tag with AI' })).toBeInTheDocument()
+  })
+
   it('submits a new recipe and navigates to /recipes', async () => {
     mockPost.mockResolvedValueOnce({})
     renderCreate()
