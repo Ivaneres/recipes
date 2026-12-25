@@ -106,7 +106,15 @@ function App() {
               path="/add/import"
               element={
                 <ProtectedRoute requireAuth>
-                  <RecipeImport />
+                  <RecipeImport mode="url" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/add/import/photo"
+              element={
+                <ProtectedRoute requireAuth>
+                  <RecipeImport mode="photo" />
                 </ProtectedRoute>
               }
             />

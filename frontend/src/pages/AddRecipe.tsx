@@ -12,7 +12,7 @@ export default function AddRecipe() {
         <div>
           <span className="h-eyebrow">One clear entry point</span>
           <h1>Add a recipe.</h1>
-          <p>Write it from scratch or pull it in from a link — both start here, side by side.</p>
+          <p>Write it from scratch, pull it in from a link, or read it from a photo — all start here.</p>
         </div>
       </div>
 
@@ -38,6 +38,18 @@ export default function AddRecipe() {
           <span className="h-btn h-btn-ghost">
             <Icon name="link" />
             Import from URL
+          </span>
+        </Link>
+
+        <Link to="/add/import/photo" className="h-choice">
+          <span className="ic" style={{ background: 'var(--forest-soft)', color: 'var(--forest)' }}>
+            <Icon name="image" />
+          </span>
+          <h2>Import from photos</h2>
+          <p>Upload photos or scans of a recipe card, cookbook page or screenshot and let OCR read the text.</p>
+          <span className="h-btn h-btn-ghost">
+            <Icon name="upload" />
+            Upload photos
           </span>
         </Link>
       </div>

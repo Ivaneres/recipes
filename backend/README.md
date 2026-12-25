@@ -19,7 +19,13 @@ pip install -r requirements.txt
 ```env
 DATABASE_URL=sqlite:///./recipes.db
 SECRET_KEY=your-secret-key-change-in-production
+
+# Photo/OCR recipe import (OpenAI vision, same setup as diet-tracker)
+OPENAI_API_KEY=
+OPENAI_VISION_MODEL=gpt-5.6-luna
 ```
+
+Photo import is optional; URL/manual creation works without `OPENAI_API_KEY`. When the key is set, `POST /api/recipes/import/photo` accepts multipart `files` (up to 8 JPEG/PNG/WebP photos, 12 MB each) and returns the same editable preview shape as URL import. The vision model reads/combines all uploaded pages into one recipe; the user reviews it before saving.
 
 4. Run the server:
 ```bash

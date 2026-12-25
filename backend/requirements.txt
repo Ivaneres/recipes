@@ -14,6 +14,7 @@ beautifulsoup4>=4.12.2
 recipe-scrapers==14.57.0
 httpx==0.25.2
 curl_cffi>=0.16.0
+openai>=1.0.0
 
 # Test dependencies
 pytest>=7.4.0

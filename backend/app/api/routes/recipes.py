@@ -1,7 +1,11 @@
+import re
+from pathlib import Path
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func, cast, String
+from starlette.concurrency import run_in_threadpool
+from app.config import settings
 from app.database import get_db
 from app.api.dependencies import get_current_user, get_current_admin_user, get_current_user_optional
 from app.models.user import User, UserRole
@@ -24,6 +28,14 @@ from app.services.recipe_extractor import (
     extract_recipe_preview_from_url,
     parse_ingredient_lines,
     PageFetchError,
+)
+from app.services.recipe_photo_import import (
+    MAX_PHOTO_BYTES,
+    MAX_PHOTO_IMPORT_FILES,
+    PhotoImportError,
+    PhotoImportInputError,
+    PhotoImportNotConfiguredError,
+    extract_recipe_from_photos,
 )
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
@@ -348,6 +360,44 @@ async def import_preview(
     return preview
 
 
+@router.post("/import/photo", status_code=status.HTTP_200_OK)
+async def import_photo_preview(
+    files: List[UploadFile] = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    """OCR one or more recipe photos/scans and return an editable import preview."""
+    if not files:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Choose at least one photo of the recipe.",
+        )
+    if len(files) > MAX_PHOTO_IMPORT_FILES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"You can upload up to {MAX_PHOTO_IMPORT_FILES} photos at a time.",
+        )
+
+    images: List[bytes] = []
+    for upload in files:
+        content = await upload.read(MAX_PHOTO_BYTES + 1)
+        if len(content) > MAX_PHOTO_BYTES:
+            name = upload.filename or "That photo"
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{name} is too large. Try one under 12 MB.",
+            )
+        images.append(content)
+
+    try:
+        return await run_in_threadpool(extract_recipe_from_photos, images)
+    except PhotoImportInputError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except PhotoImportNotConfiguredError as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
+    except PhotoImportError as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+
+
 @router.post("/import/parse-ingredients", status_code=status.HTTP_200_OK)
 def import_parse_ingredients(
     body: ParseIngredientsRequest,
@@ -368,7 +418,23 @@ async def import_confirm(
     recipe_data = body.recipe
     cover_path = None
     if body.cover_image_url:
-        cover_path = await save_image_from_url(body.cover_image_url)
+        candidate = body.cover_image_url.strip()
+        if candidate.startswith("/uploads/"):
+            # Accept an image already uploaded through /recipes/upload-image (used by photo import).
+            if not re.fullmatch(r"/uploads/[A-Za-z0-9._-]+", candidate):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid cover image path.",
+                )
+            filename = candidate.split("/", 2)[2]
+            if not (Path(settings.upload_dir) / filename).is_file():
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Cover image not found. Upload it again.",
+                )
+            cover_path = candidate
+        else:
+            cover_path = await save_image_from_url(candidate)
     ingredients_json = None
     if recipe_data.ingredients:
         ingredients_json = [
@@ -395,6 +461,13 @@ async def import_confirm(
     db.add(db_recipe)
     db.commit()
     db.refresh(db_recipe)
+    if recipe_data.tags:
+        for tag_name in recipe_data.tags:
+            name = str(tag_name).strip()
+            if name:
+                db.add(RecipeTag(recipe_id=db_recipe.id, tag=name))
+        db.commit()
+        db.refresh(db_recipe)
     return serialize_recipe(db_recipe)
 
 

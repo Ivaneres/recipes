@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     
     # CORS
     cors_origins: list = ["http://localhost:3000", "http://localhost:5173"]
+
+    # LLM / OCR (OpenAI vision model, same integration as diet-tracker)
+    openai_api_key: str = ""
+    openai_vision_model: str = "gpt-5.6-luna"
     
     class Config:
         env_file = ".env"

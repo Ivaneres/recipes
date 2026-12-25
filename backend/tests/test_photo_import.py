@@ -1,0 +1,273 @@
+"""Tests for OCR / photo recipe import."""
+import io
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from app.services import recipe_photo_import as photo_import
+from app.services.recipe_photo_import import (
+    MAX_PHOTO_IMPORT_FILES,
+    PHOTO_RECIPE_SYSTEM,
+    PhotoImportError,
+    PhotoImportInputError,
+    PhotoImportNotConfiguredError,
+    extract_recipe_from_photos,
+    prepare_vision_jpegs,
+)
+
+
+def _jpeg(size=(64, 48), color=(180, 140, 90)) -> bytes:
+    image = Image.new("RGB", size, color)
+    buf = io.BytesIO()
+    image.save(buf, format="JPEG")
+    return buf.getvalue()
+
+
+def _auth_headers(client: TestClient, username: str = "photo-chef") -> dict:
+    client.post(
+        "/api/auth/register",
+        json={"username": username, "email": f"{username}@example.com", "password": "secret"},
+    )
+    token = client.post(
+        "/api/auth/login", json={"username": username, "password": "secret"}
+    ).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+PHOTO_GUESS = {
+    "title": "Lemon Drizzle Loaf",
+    "description": "A bright loaf from the back of the recipe card.",
+    "ingredients": [
+        {"name": "plain flour", "quantity": 225, "unit": "g"},
+        {"name": "unsalted butter, softened", "quantity": 225, "unit": "g"},
+        {"name": "caster sugar", "quantity": 1.5, "unit": "cup"},
+        {"name": "salt to taste", "quantity": None, "unit": None},
+    ],
+    "instructions": [
+        "Heat the oven to 180C and line a loaf tin.",
+        "Beat the butter and sugar until pale, then mix in the eggs and flour.",
+        "Bake for 45 minutes and drizzle with lemon syrup.",
+    ],
+    "prep_time_minutes": 15,
+    "cook_time_minutes": 45,
+    "servings": 10,
+    "difficulty": "Easy",
+    "calories": 310,
+}
+
+
+def test_photo_prompt_is_ocr_and_does_not_invent_recipes():
+    prompt = PHOTO_RECIPE_SYSTEM.lower()
+    assert "ocr" in prompt
+    assert "do not invent" in prompt
+    assert "one complete recipe" in prompt
+    assert "never make up a recipe" in prompt
+    assert "fractions" in prompt
+
+
+def test_prepare_vision_jpegs_respects_exif_orientation():
+    image = Image.new("RGB", (40, 20), (180, 140, 90))
+    exif = image.getexif()
+    exif[274] = 6  # stored landscape, shown portrait
+    buf = io.BytesIO()
+    image.save(buf, format="JPEG", exif=exif)
+
+    prepared = prepare_vision_jpegs([buf.getvalue()])
+    assert len(prepared) == 1
+    assert Image.open(io.BytesIO(prepared[0])).size == (20, 40)
+
+
+def test_prepare_vision_jpegs_validates_uploads():
+    with pytest.raises(PhotoImportInputError):
+        prepare_vision_jpegs([])
+    with pytest.raises(PhotoImportInputError):
+        prepare_vision_jpegs([_jpeg()] * (MAX_PHOTO_IMPORT_FILES + 1))
+    with pytest.raises(PhotoImportInputError):
+        prepare_vision_jpegs([b""])
+    with pytest.raises(PhotoImportInputError):
+        prepare_vision_jpegs([b"not an image"])
+
+
+def test_extract_recipe_from_photos_returns_preview_payload():
+    seen = {}
+
+    def fake_complete(images):
+        seen["count"] = len(images)
+        return PHOTO_GUESS
+
+    preview = extract_recipe_from_photos(
+        [_jpeg((100, 80)), _jpeg((90, 120))],
+        complete=fake_complete,
+    )
+    assert seen["count"] == 2
+    recipe = preview["recipe"]
+    assert recipe["title"] == "Lemon Drizzle Loaf"
+    assert recipe["description"] == "A bright loaf from the back of the recipe card."
+    assert recipe["prep_time_minutes"] == 15
+    assert recipe["cook_time_minutes"] == 45
+    assert recipe["servings"] == 10
+    assert recipe["difficulty"] == "Easy"
+    assert recipe["calories"] == 310
+    assert recipe["ingredients"] == [
+        {"name": "plain flour", "quantity": 225.0, "unit": "g"},
+        {"name": "unsalted butter, softened", "quantity": 225.0, "unit": "g"},
+        {"name": "caster sugar", "quantity": 1.5, "unit": "cup"},
+        {"name": "salt to taste", "quantity": None, "unit": None},
+    ]
+    assert preview["raw_ingredient_lines"] == [
+        "225 g plain flour",
+        "225 g unsalted butter, softened",
+        "1.5 cup caster sugar",
+        "salt to taste",
+    ]
+    assert preview["instructions_raw"].startswith("1. Heat the oven")
+    assert "\n2. Beat the butter" in preview["instructions_raw"]
+    assert preview["image_urls"] == []
+
+
+def test_extract_recipe_from_photos_cleans_step_numbering_and_invalid_metadata():
+    preview = extract_recipe_from_photos(
+        [_jpeg()],
+        complete=lambda _images: {
+            "title": "",
+            "ingredients": [{"name": "Eggs", "quantity": 2, "unit": None}],
+            "instructions": ["1. Whisk the eggs.", "  ", "2) Cook gently."],
+            "difficulty": "Impossible",
+            "prep_time_minutes": 0,
+        },
+    )
+    assert preview["recipe"]["title"] == "Imported Recipe"
+    assert preview["instructions_raw"] == "1. Whisk the eggs.\n2. Cook gently."
+    assert preview["recipe"]["difficulty"] is None
+    assert preview["recipe"]["prep_time_minutes"] is None
+
+
+def test_extract_recipe_from_photos_rejects_empty_result():
+    with pytest.raises(PhotoImportError):
+        extract_recipe_from_photos(
+            [_jpeg()],
+            complete=lambda _images: {"title": "", "ingredients": [], "instructions": []},
+        )
+
+
+def test_extract_recipe_from_photos_requires_api_key():
+    with pytest.raises(PhotoImportNotConfiguredError):
+        extract_recipe_from_photos([_jpeg()], api_key="")
+
+
+def test_photo_import_route_authenticates_and_returns_preview(client: TestClient, monkeypatch):
+    response = client.post(
+        "/api/recipes/import/photo",
+        files=[("files", ("page.jpg", _jpeg(), "image/jpeg"))],
+    )
+    assert response.status_code == 401
+
+    headers = _auth_headers(client)
+    captured = {}
+
+    def fake_extract(images):
+        captured["count"] = len(images)
+        return {
+            "recipe": {
+                "title": "Toast",
+                "ingredients": [{"name": "bread", "quantity": 2, "unit": "slices"}],
+                "instructions": "1. Toast the bread.",
+                "source_url": None,
+            },
+            "raw_ingredient_lines": ["2 slices bread"],
+            "image_urls": [],
+            "instructions_raw": "1. Toast the bread.",
+        }
+
+    import app.api.routes.recipes as recipe_routes
+
+    monkeypatch.setattr(recipe_routes, "extract_recipe_from_photos", fake_extract)
+    response = client.post(
+        "/api/recipes/import/photo",
+        files=[
+            ("files", ("front.jpg", _jpeg(), "image/jpeg")),
+            ("files", ("back.jpg", _jpeg(), "image/jpeg")),
+        ],
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    assert captured["count"] == 2
+    assert response.json()["recipe"]["title"] == "Toast"
+    assert response.json()["raw_ingredient_lines"] == ["2 slices bread"]
+
+
+def test_photo_import_route_reports_invalid_image(client: TestClient, monkeypatch):
+    headers = _auth_headers(client, "bad-photo")
+    import app.api.routes.recipes as recipe_routes
+
+    monkeypatch.setattr(recipe_routes, "extract_recipe_from_photos", extract_recipe_from_photos)
+    response = client.post(
+        "/api/recipes/import/photo",
+        files=[("files", ("notes.txt", b"not an image", "text/plain"))],
+        headers=headers,
+    )
+    assert response.status_code == 400
+    assert "supported image" in response.json()["detail"]
+
+
+def test_photo_import_route_reports_missing_api_key(client: TestClient, monkeypatch):
+    headers = _auth_headers(client, "no-key")
+    import app.api.routes.recipes as recipe_routes
+
+    monkeypatch.setattr(recipe_routes, "extract_recipe_from_photos", extract_recipe_from_photos)
+    monkeypatch.setattr(photo_import.settings, "openai_api_key", "")
+    response = client.post(
+        "/api/recipes/import/photo",
+        files=[("files", ("page.jpg", _jpeg(), "image/jpeg"))],
+        headers=headers,
+    )
+    assert response.status_code == 503
+    assert "OPENAI_API_KEY" in response.json()["detail"]
+
+
+def test_import_confirm_accepts_uploaded_photo_cover(client: TestClient, tmp_path, monkeypatch):
+    headers = _auth_headers(client, "photo-cover")
+    import app.api.routes.recipes as recipe_routes
+
+    monkeypatch.setattr(recipe_routes.settings, "upload_dir", str(tmp_path))
+
+    upload = client.post(
+        "/api/recipes/upload-image",
+        files={"file": ("scan.jpg", _jpeg(), "image/jpeg")},
+        headers=headers,
+    )
+    assert upload.status_code == 200, upload.text
+    cover_path = upload.json()["image_url"]
+    assert (tmp_path / cover_path.rsplit("/", 1)[-1]).is_file()
+
+    confirm = client.post(
+        "/api/recipes/import/confirm",
+        json={
+            "recipe": {
+                "title": "Toast",
+                "ingredients": [{"name": "bread", "quantity": 2, "unit": "slices"}],
+                "instructions": "1. Toast the bread.",
+                "source_url": None,
+            },
+            "is_private": False,
+            "cover_image_url": cover_path,
+        },
+        headers=headers,
+    )
+    assert confirm.status_code == 201, confirm.text
+    assert confirm.json()["cover_image"] == cover_path
+
+
+def test_import_confirm_rejects_traversal_cover_path(client: TestClient):
+    headers = _auth_headers(client, "bad-cover")
+    response = client.post(
+        "/api/recipes/import/confirm",
+        json={
+            "recipe": {"title": "Toast", "source_url": None},
+            "is_private": False,
+            "cover_image_url": "/uploads/../recipes.db",
+        },
+        headers=headers,
+    )
+    assert response.status_code == 400
