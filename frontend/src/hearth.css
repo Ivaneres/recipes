@@ -706,26 +706,6 @@
 .h-card:hover .h-card-media img {
   transform: scale(1.05);
 }
-.h-pill-time {
-  position: absolute;
-  left: 14px;
-  top: 14px;
-  background: rgba(255, 253, 248, 0.93);
-  backdrop-filter: blur(8px);
-  border-radius: 999px;
-  padding: 6px 11px;
-  font-size: 12px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: rgb(var(--text));
-}
-.h-pill-time svg {
-  width: 13px;
-  height: 13px;
-  color: var(--terra);
-}
 .h-fav {
   position: absolute;
   right: 14px;
@@ -822,18 +802,36 @@
   height: 100%;
   background: var(--forest);
 }
-.h-card-actions {
+.h-card-title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.h-card-tags {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-top: auto;
-  padding-top: 16px;
+  margin-top: 14px;
 }
-.h-card-actions .h-btn-primary {
-  flex: 1;
+.h-card-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  border: 1px solid transparent;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted);
+  white-space: nowrap;
 }
-.h-card-actions .h-btn-ghost {
-  flex: none;
+.h-card-tag-more {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: help;
 }
 .h-skeleton {
   border-radius: 24px;

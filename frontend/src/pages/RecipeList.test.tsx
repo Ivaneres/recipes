@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import RecipeList from './RecipeList'
@@ -93,6 +93,33 @@ describe('RecipeList ownership scope', () => {
     await userEvent.click(screen.getByRole('button', { name: /All recipes/ }))
     expect(await screen.findByTestId('recipe-card-2')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Find your next favourite' })).toBeInTheDocument()
+  })
+
+  it('keeps recipe tiles focused on opening the recipe with tags and time in the footer', async () => {
+    renderList()
+    const card = await screen.findByTestId('recipe-card-1')
+    const cardQueries = within(card)
+    expect(cardQueries.getByText('30 min')).toBeInTheDocument()
+    expect(cardQueries.getByText('Dinner')).toBeInTheDocument()
+    expect(cardQueries.queryByRole('button', { name: /Cook this|Start cooking|Resume cooking/ })).not.toBeInTheDocument()
+    expect(cardQueries.queryByRole('link', { name: 'Details' })).not.toBeInTheDocument()
+    expect(cardQueries.getAllByRole('link', { name: 'My Soup' }).length).toBeGreaterThan(0)
+  })
+
+  it('caps tile tags at three and shows an overflow count', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ ...recipes[0], tags: ['Dinner', 'Weeknight', 'Under 30', 'Vegetarian', 'Pasta', 'Italian'] }],
+    })
+    renderList()
+    const card = await screen.findByTestId('recipe-card-1')
+    const cardQueries = within(card)
+    expect(cardQueries.getByText('Dinner')).toBeInTheDocument()
+    expect(cardQueries.getByText('Weeknight')).toBeInTheDocument()
+    expect(cardQueries.getByText('Under 30')).toBeInTheDocument()
+    expect(cardQueries.queryByText('Vegetarian')).not.toBeInTheDocument()
+    expect(cardQueries.queryByText('Pasta')).not.toBeInTheDocument()
+    expect(cardQueries.queryByText('Italian')).not.toBeInTheDocument()
+    expect(cardQueries.getByLabelText('3 more tags: Vegetarian, Pasta, Italian')).toHaveTextContent('+3')
   })
 
   it('shows an empty state with an add recipe action when the user owns none', async () => {

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { Recipe } from '../../types/recipe';
 import { useFavorites } from '../../context/FavoritesContext';
 import {
@@ -7,23 +7,18 @@ import {
   stripHtml,
   totalTimeMinutes,
 } from '../../utils/recipeDisplay';
-import { clearCookProgress } from '../../utils/cookStorage';
 import { handleImageError, resolveImageUrl } from '../../utils/imageUrl';
 import { Icon } from './Icon';
 
 export function RecipeCard({ recipe }: { recipe: Recipe }) {
   const { isFavorite, toggleFavorite } = useFavorites();
-  const navigate = useNavigate();
   const fav = isFavorite(recipe.id);
   const progress = getCardProgress(recipe);
   const time = formatDuration(totalTimeMinutes(recipe));
   const description = stripHtml(recipe.description);
-  const metaTag = recipe.tags?.[0];
-
-  const startCooking = () => {
-    if (progress?.complete) clearCookProgress(recipe.id);
-    navigate(`/recipes/${recipe.id}/cook`);
-  };
+  const tags = recipe.tags ?? [];
+  const visibleTags = tags.slice(0, 3);
+  const hiddenTags = tags.slice(3);
 
   return (
     <article className="h-card" data-testid={`recipe-card-${recipe.id}`}>
@@ -34,12 +29,6 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
           loading="lazy"
           onError={handleImageError}
         />
-        {time != null && (
-          <span className="h-pill-time">
-            <Icon name="clock" />
-            {time}
-          </span>
-        )}
       </Link>
       <button
         type="button"
@@ -70,15 +59,16 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
               Serves {recipe.servings}
             </span>
           )}
+          {time != null && (
+            <span>
+              <Icon name="clock" />
+              {time}
+            </span>
+          )}
           {(recipe.rating_count ?? 0) > 0 && recipe.rating_average != null ? (
             <span>
               <Icon name="star" />
               {recipe.rating_average.toFixed(1)} ({recipe.rating_count})
-            </span>
-          ) : metaTag ? (
-            <span>
-              <Icon name="leaf" />
-              {metaTag}
             </span>
           ) : null}
         </div>
@@ -92,15 +82,24 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
           </div>
         )}
 
-        <div className="h-card-actions">
-          <button type="button" className="h-btn h-btn-primary h-btn-sm" onClick={startCooking}>
-            <Icon name="play" />
-            {progress?.complete ? 'Cook again' : progress ? 'Resume cooking' : 'Cook this'}
-          </button>
-          <Link className="h-btn h-btn-ghost h-btn-sm" to={`/recipes/${recipe.id}`}>
-            Details
-          </Link>
-        </div>
+        {tags.length > 0 && (
+          <div className="h-card-tags">
+            {visibleTags.map((tag, index) => (
+              <span key={`${tag}-${index}`} className="h-card-tag">
+                {tag}
+              </span>
+            ))}
+            {hiddenTags.length > 0 && (
+              <span
+                className="h-card-tag h-card-tag-more"
+                title={hiddenTags.join(', ')}
+                aria-label={`${hiddenTags.length} more tag${hiddenTags.length === 1 ? '' : 's'}: ${hiddenTags.join(', ')}`}
+              >
+                +{hiddenTags.length}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );
