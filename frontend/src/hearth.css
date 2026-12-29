@@ -763,6 +763,15 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.h-card-footer {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+  padding-top: 14px;
+}
+.h-card-footer .h-card-meta {
+  margin-top: 0;
+}
 .h-card-meta {
   display: flex;
   flex-wrap: wrap;

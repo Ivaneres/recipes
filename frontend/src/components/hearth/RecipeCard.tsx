@@ -57,60 +57,62 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
         </h3>
         {description && <p className="h-card-short">{description}</p>}
 
-        <div className="h-card-meta">
-          {recipe.difficulty && (
-            <span>
-              <Icon name="flame" />
-              {recipe.difficulty}
-            </span>
-          )}
-          {recipe.servings != null && (
-            <span>
-              <Icon name="users" />
-              Serves {recipe.servings}
-            </span>
-          )}
-          {time != null && (
-            <span>
-              <Icon name="clock" />
-              {time}
-            </span>
-          )}
-          {(recipe.rating_count ?? 0) > 0 && recipe.rating_average != null ? (
-            <span>
-              <Icon name="star" />
-              {recipe.rating_average.toFixed(1)} ({recipe.rating_count})
-            </span>
-          ) : null}
-        </div>
-
-        {progress && (
-          <div className="h-card-progress">
-            <span>{progress.complete ? 'Completed' : `Step ${progress.current} / ${progress.total}`}</span>
-            <span className="bar">
-              <i style={{ width: `${progress.pct}%` }} />
-            </span>
-          </div>
-        )}
-
-        {tags.length > 0 && (
-          <div className="h-card-tags">
-            {visibleTags.map((tag, index) => (
-              <span key={`${tag}-${index}`} className="h-card-tag">
-                {tag}
-              </span>
-            ))}
-            {hiddenTags.length > 0 && (
-              <span
-                className="h-card-tag h-card-tag-more"
-                title={hiddenTags.join(', ')}
-                aria-label={`${hiddenTags.length} more tag${hiddenTags.length === 1 ? '' : 's'}: ${hiddenTags.join(', ')}`}
-              >
-                +{hiddenTags.length}
+        <div className="h-card-footer">
+          <div className="h-card-meta">
+            {recipe.difficulty && (
+              <span>
+                <Icon name="flame" />
+                {recipe.difficulty}
               </span>
             )}
+            {recipe.servings != null && (
+              <span>
+                <Icon name="users" />
+                Serves {recipe.servings}
+              </span>
+            )}
+            {time != null && (
+              <span>
+                <Icon name="clock" />
+                {time}
+              </span>
+            )}
+            {(recipe.rating_count ?? 0) > 0 && recipe.rating_average != null ? (
+              <span>
+                <Icon name="star" />
+                {recipe.rating_average.toFixed(1)} ({recipe.rating_count})
+              </span>
+            ) : null}
           </div>
-        )}
+
+          {progress && (
+            <div className="h-card-progress">
+              <span>{progress.complete ? 'Completed' : `Step ${progress.current} / ${progress.total}`}</span>
+              <span className="bar">
+                <i style={{ width: `${progress.pct}%` }} />
+              </span>
+            </div>
+          )}
+
+          {tags.length > 0 && (
+            <div className="h-card-tags">
+              {visibleTags.map((tag, index) => (
+                <span key={`${tag}-${index}`} className="h-card-tag">
+                  {tag}
+                </span>
+              ))}
+              {hiddenTags.length > 0 && (
+                <span
+                  className="h-card-tag h-card-tag-more"
+                  title={hiddenTags.join(', ')}
+                  aria-label={`${hiddenTags.length} more tag${hiddenTags.length === 1 ? '' : 's'}: ${hiddenTags.join(', ')}`}
+                >
+                  +{hiddenTags.length}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );
