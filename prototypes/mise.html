@@ -361,6 +361,197 @@ svg{width:18px;height:18px;flex:none}
   .toast{bottom:88px;width:max-content;max-width:calc(100% - 28px);text-align:center}
 }
 @media (min-width:761px){.mobile-nav{display:none}}
+/* Categories: simple photo tiles */
+.mc-top{padding:4px 0 22px}
+.mc-top h1{font-size:clamp(42px,5.4vw,66px);line-height:.95;letter-spacing:-.05em;margin-top:15px}
+.mc-top h1 span{color:var(--lime)}
+.mc-tiles{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(240px,auto);gap:14px}
+.mc-tile{position:relative;display:flex;align-items:flex-end;overflow:hidden;border-radius:26px;border:1px solid var(--line);background:var(--surface);min-height:240px;isolation:isolate;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.mc-tile:hover{transform:translateY(-4px);border-color:rgba(214,255,79,.42);box-shadow:var(--shadow)}
+.mc-tile.big{grid-column:span 7;grid-row:span 2;min-height:560px}
+.mc-tile.sm{grid-column:span 5}
+.mc-tile.third{grid-column:span 4;min-height:300px}
+.mc-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.mc-tile:hover img{transform:scale(1.055)}
+.mc-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,10,7,.06) 0%,rgba(8,10,7,.22) 45%,rgba(8,10,7,.86) 100%)}
+.mc-tile-title{position:relative;z-index:1;color:#fff;font-weight:600;font-size:clamp(30px,3.1vw,44px);line-height:1;letter-spacing:-.045em;padding:24px 86px 24px 26px;text-shadow:0 2px 22px rgba(0,0,0,.35)}
+.mc-tile.big .mc-tile-title{font-size:clamp(50px,5.8vw,84px);padding:32px 106px 32px 32px}
+.mc-tile.sm .mc-tile-title{font-size:clamp(32px,3.2vw,44px);padding:24px 86px 24px 26px}
+.mc-tile.third .mc-tile-title{font-size:clamp(28px,2.6vw,36px);padding:22px 80px 22px 22px}
+.mc-tile-arrow{position:absolute;right:20px;bottom:20px;z-index:1;width:44px;height:44px;border-radius:50%;background:var(--lime);color:var(--lime-ink);display:grid;place-items:center;transition:transform .2s ease,background .2s ease}
+.mc-tile-arrow svg{width:18px;height:18px}
+.mc-tile:hover .mc-tile-arrow{background:#e3ff7a;transform:translateX(3px)}
+.mc-tile.big .mc-tile-arrow{width:52px;height:52px;right:26px;bottom:28px}
+.mc-tile.big .mc-tile-arrow svg{width:20px;height:20px}
+.mc-banner{position:relative;height:clamp(190px,23vw,270px);border-radius:28px;overflow:hidden;margin-bottom:18px;isolation:isolate;border:1px solid var(--line);box-shadow:var(--shadow);background:var(--surface)}
+.mc-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.mc-banner-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,10,7,.72) 0%,rgba(8,10,7,.34) 55%,rgba(8,10,7,.06) 100%)}
+.mc-banner h1{position:relative;z-index:1;height:100%;display:flex;align-items:flex-end;padding:26px 32px;color:#fff;font-weight:600;font-size:clamp(42px,5.4vw,70px);line-height:.95;letter-spacing:-.05em;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+.mc-filters{flex:none;width:100%;margin:0 0 18px;padding:0 2px}
+.mc-more{display:flex;justify-content:center;padding:36px 0 4px}
+@media (max-width:1000px){
+  .mc-tile.big{grid-column:span 12;grid-row:auto;min-height:460px}
+  .mc-tile.sm{grid-column:span 6}
+  .mc-tile.third{grid-column:span 4}
+}
+@media (max-width:760px){
+  .mc-top{padding:2px 0 18px}
+  .mc-top h1{font-size:clamp(38px,11vw,50px);margin-top:12px}
+  .mc-tiles{display:flex;flex-direction:column;gap:12px}
+  .mc-tile,.mc-tile.big,.mc-tile.sm,.mc-tile.third{min-height:230px;border-radius:22px}
+  .mc-tile.big{min-height:340px}
+  .mc-tile.big .mc-tile-title{font-size:50px;padding:24px 86px 24px 22px}
+  .mc-tile.sm .mc-tile-title,.mc-tile.third .mc-tile-title{font-size:33px;padding:22px 82px 22px 21px}
+  .mc-tile-arrow{width:42px;height:42px;right:18px;bottom:20px}
+  .mc-tile.big .mc-tile-arrow{width:48px;height:48px;right:20px;bottom:24px}
+  .mc-banner{height:210px;border-radius:24px;margin-bottom:16px}
+  .mc-banner h1{padding:22px;font-size:44px}
+  .mc-filters{margin-bottom:14px}
+  .mc-more{padding-top:28px}
+}
+
+/* ---------- Playlists (recipe groups) ---------- */
+.pl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:8px 0 26px}
+.pl-head h1{font-family:var(--font-head);font-size:clamp(40px,5.4vw,66px);font-weight:700;letter-spacing:-.04em;line-height:1;margin:10px 0 12px}
+.pl-head h1 span{color:var(--lime)}
+.pl-head p{color:var(--muted);max-width:58ch;font-size:14.5px;line-height:1.6}
+.pl-head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.pl-card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:24px;overflow:hidden;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.pl-card:hover{transform:translateY(-4px);border-color:rgba(214,255,79,.35);box-shadow:var(--shadow)}
+.pl-cover-wrap{position:relative;display:block}
+.pl-cover{position:relative;aspect-ratio:16/10;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;background:var(--surface2);overflow:hidden}
+.pl-cover img{width:100%;height:100%;object-fit:cover}
+.pl-cover.one{grid-template-columns:1fr;grid-template-rows:1fr}
+.pl-cover.two{grid-template-rows:1fr}
+.pl-cover.three{grid-template-columns:1.15fr .85fr;grid-template-rows:1fr 1fr}
+.pl-cover.three img:first-child{grid-row:1/3}
+.pl-cover.zero{display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,rgba(214,255,79,.18),transparent 62%),var(--surface2);color:var(--lime)}
+.pl-cover.zero svg{width:34px;height:34px}
+.pl-cover-badge{position:absolute;left:12px;bottom:12px;z-index:2;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:rgba(10,12,8,.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);font-size:11.5px;font-weight:600;color:#fff}
+.pl-card-body{padding:18px 20px 20px;display:flex;flex-direction:column;flex:1}
+.pl-card-body h3{font-family:var(--font-head);font-size:24px;font-weight:600;letter-spacing:-.025em;line-height:1.12}
+.pl-card-body h3 a:hover{color:var(--lime)}
+.pl-card-note{color:var(--muted);font-size:13px;line-height:1.55;margin-top:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pl-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:16px}
+.pl-meta{font-size:12px;color:var(--muted)}
+.pl-empty{grid-column:1/-1;text-align:center;padding:56px 24px;border:1px dashed var(--line2);border-radius:24px;background:rgba(255,255,255,.015)}
+.pl-empty h2{font-family:var(--font-head);font-size:30px;font-weight:600;letter-spacing:-.03em;margin-bottom:8px}
+.pl-empty p{color:var(--muted);font-size:14px;max-width:48ch;margin:0 auto}
+.pl-templates{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.pl-templates button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--text);font-size:12.5px;font-weight:600}
+.pl-templates button:hover{border-color:rgba(214,255,79,.5);color:var(--lime)}
+
+/* Playlist detail */
+.pl-hero{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;align-items:end;padding:4px 0 26px}
+.pl-hero-cover{aspect-ratio:1;border-radius:24px;overflow:hidden;border:1px solid var(--line2);box-shadow:var(--shadow);background:var(--surface2)}
+.pl-hero-cover .pl-cover{height:100%;aspect-ratio:auto}
+.pl-hero-copy .eyebrow{display:inline-block}
+.pl-hero-copy h1{font-family:var(--font-head);font-size:clamp(34px,4.6vw,58px);font-weight:700;letter-spacing:-.04em;line-height:1.02;margin:9px 0 12px}
+.pl-hero-note{color:var(--muted);font-size:14.5px;line-height:1.6;max-width:56ch}
+.pl-hero-meta{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.pl-hero-meta b{color:var(--text);font-weight:600}
+.pl-hero-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;align-items:center}
+.pl-hero-actions .btn-lime{min-height:48px}
+.pl-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 2px 10px;border-top:1px solid var(--line)}
+.pl-toolbar h2{font-family:var(--font-head);font-size:24px;font-weight:600;letter-spacing:-.025em}
+.pl-toolbar-note{font-size:12px;color:var(--muted)}
+.pl-tools{display:flex;gap:6px;flex-wrap:wrap}
+.trk-list{display:grid;gap:4px;margin-top:4px}
+.trk{display:grid;grid-template-columns:34px 62px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 12px;border-radius:18px;border:1px solid transparent;transition:background .15s ease,border-color .15s ease}
+.trk:hover{background:var(--surface);border-color:var(--line)}
+.trk-num{font-family:var(--font-head);font-size:18px;font-weight:600;color:var(--muted);text-align:center;letter-spacing:-.02em}
+.trk.done .trk-num{color:var(--lime)}
+.trk-img{width:62px;height:62px;border-radius:14px;object-fit:cover;display:block}
+.trk-copy{min-width:0}
+.trk-copy a{display:block;font-family:var(--font-head);font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk-copy a:hover{color:var(--lime)}
+.trk-copy small{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;font-size:11.5px;color:var(--muted);margin-top:4px}
+.trk-copy small span{display:inline-flex;align-items:center;gap:4px}
+.trk-copy small svg{width:12px;height:12px}
+.trk-progress{display:inline-flex;align-items:center;gap:6px;color:var(--lime);font-weight:600}
+.trk-actions{display:flex;align-items:center;gap:6px}
+.trk-actions .btn-lime{min-height:38px;padding:0 14px;border-radius:11px;font-size:12.5px}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--muted);transition:all .15s ease;flex:none}
+.icon-btn:hover:not(:disabled){color:var(--text);border-color:var(--line2);background:var(--surface2)}
+.icon-btn:disabled{opacity:.25;cursor:not-allowed}
+.icon-btn.danger:hover{color:var(--red);border-color:rgba(255,107,107,.45);background:rgba(255,107,107,.08)}
+.pl-empty-tracks{text-align:center;padding:46px 20px;border:1px dashed var(--line2);border-radius:22px;color:var(--muted);margin-top:8px}
+.pl-empty-tracks strong{display:block;font-family:var(--font-head);font-size:24px;color:var(--text);margin-bottom:6px;letter-spacing:-.02em}
+
+/* Home playlist strip */
+.home-pl{margin:0 0 40px;padding:20px;border-radius:24px;background:var(--surface);border:1px solid var(--line)}
+.home-pl-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.home-pl-head h2{font-family:var(--font-head);font-size:25px;font-weight:600;letter-spacing:-.03em}
+.home-pl-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.home-pl-card{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;background:var(--surface2);border:1px solid var(--line);transition:all .16s ease;min-width:0}
+.home-pl-card:hover{border-color:rgba(214,255,79,.45);transform:translateY(-2px)}
+.home-pl-thumb{width:54px;height:54px;border-radius:12px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;gap:1px;flex:none;background:var(--bg);place-items:center;color:var(--lime)}
+.home-pl-thumb img{width:100%;height:100%;object-fit:cover}
+.home-pl-card b{display:block;font-family:var(--font-head);font-size:15px;font-weight:600;letter-spacing:-.015em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-pl-card small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+
+/* Group modals */
+.modal.gm{width:min(560px,100%);max-height:min(88vh,780px);padding:0;display:flex;flex-direction:column;overflow:hidden}
+.modal.gm .modal-close{right:18px;top:18px;z-index:2}
+.gm-head{padding:28px 28px 0;flex:none}
+.gm-head h2{font-size:28px;line-height:1.08}
+.gm-head p{margin-top:6px;font-size:13.5px}
+.gm-body{padding:16px 28px 0;overflow-y:auto;flex:1;min-height:0}
+.gm-foot{padding:16px 28px 22px;flex:none;display:flex;flex-direction:column;gap:4px;background:linear-gradient(180deg,transparent,var(--surface) 30%)}
+.gm-foot .btn{width:100%;margin-top:0}
+.gm-foot .link-btn{margin-top:2px}
+.gm-label{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.gm-input{width:100%;height:50px;border-radius:14px;border:1px solid var(--line2);background:var(--surface2);padding:0 14px;font-size:14px;color:var(--text)}
+.gm-input:focus{outline:none;border-color:rgba(214,255,79,.55);box-shadow:0 0 0 3px rgba(214,255,79,.12)}
+.gm-input::placeholder{color:#7f8675}
+.gm-ideas{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.gm-ideas button{min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:11.5px;font-weight:600;color:var(--muted)}
+.gm-ideas button:hover{color:var(--lime);border-color:rgba(214,255,79,.45)}
+.gm-list{display:grid;gap:8px;margin-top:4px}
+.gs-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);text-align:left;color:var(--text);transition:all .14s ease}
+.gs-row:hover{border-color:var(--line2)}
+.gs-row.on{border-color:rgba(214,255,79,.45);background:rgba(214,255,79,.07)}
+.gs-check{width:24px;height:24px;border-radius:8px;border:1px solid var(--line2);display:grid;place-items:center;flex:none;color:var(--lime-ink)}
+.gs-check svg{width:14px;height:14px}
+.gs-row.on .gs-check{background:var(--lime);border-color:var(--lime)}
+.gs-row-copy{min-width:0;flex:1}
+.gs-row-copy b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs-row-copy small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.gp-search{position:relative;margin-top:12px}
+.gp-search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted)}
+.gp-search input{padding-left:40px}
+.gp-item{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 10px;border-radius:14px;border:1px solid transparent}
+.gp-item:hover{background:var(--surface2);border-color:var(--line)}
+.gp-item img{width:46px;height:46px;border-radius:11px;object-fit:cover}
+.gp-item b{display:block;font-size:13.5px;font-weight:600;line-height:1.25}
+.gp-item small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.gp-item .btn{min-height:36px;padding:0 12px;border-radius:10px;font-size:12px}
+.gp-item.in .icon-btn{color:var(--lime);border-color:rgba(214,255,79,.4)}
+
+@media (max-width:1050px){
+  .pl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:760px){
+  .pl-head{padding:4px 0 20px}
+  .pl-grid{grid-template-columns:1fr}
+  .pl-hero{grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
+  .pl-hero-cover{border-radius:18px}
+  .pl-hero-copy h1{font-size:30px}
+  .pl-hero-meta{gap:4px 12px;font-size:11.5px}
+  .pl-hero-actions .btn{flex:1 1 auto}
+  .trk{grid-template-columns:22px 50px minmax(0,1fr);gap:10px;padding:9px 4px}
+  .trk-img{width:50px;height:50px;border-radius:11px}
+  .trk-copy a{font-size:17px}
+  .trk-actions{grid-column:2/4;justify-content:flex-start;padding-top:2px}
+  .trk-actions .btn-lime{flex:1}
+  .home-pl{padding:16px;margin-bottom:28px}
+  .home-pl-row{grid-template-columns:1fr}
+  .gm-head{padding:24px 20px 0}
+  .gm-body{padding:14px 20px 0}
+  .gm-foot{padding:14px 20px 20px}
+  .modal.gm{border-radius:22px}
+}
 </style>
 </head>
 <body>
@@ -368,6 +559,8 @@ svg{width:18px;height:18px;flex:none}
 <div id="modal-root"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="data.js"></script>
+<script src="category-data.js"></script>
+<script src="groups-data.js"></script>
 <script>
 const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 const I = {
@@ -392,6 +585,13 @@ const I = {
   chef: svg('<path d="M6 13.9A4.5 4.5 0 0 1 8.5 5a4 4 0 0 1 7 0A4.5 4.5 0 0 1 18 13.9V21H6v-7.1Z"/><path d="M6 17h12"/>'),
   bolt: svg('<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>'),
   layers: svg('<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/>'),
+  pot: svg('<path d="M4 10h16v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-7Z"/><path d="M2 10h20M9 6c0-2 1-3 3-3s3 1 3 3M7 21v1M17 21v1"/>'),
+  sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  list: svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+  chevU: svg('<path d="m18 15-6-6-6 6"/>'),
+  chevD: svg('<path d="m6 9 6 6 6-6"/>'),
+  edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+  trash: svg('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>'),
 };
 const $ = (s, el = document) => el.querySelector(s);
 const state = {
@@ -399,11 +599,13 @@ const state = {
   favorites: JSON.parse(localStorage.getItem('mise-favs') || '[]'),
   signedIn: localStorage.getItem('mise-user') === '1',
   scale: 1, timer: null, mobileIng: false, cook: null,
+  categoryFilter: 'All', categoryChapter: null,
+  pickerQuery: '',
 };
 const filters = ['All', 'Under 30', 'Vegetarian', 'High protein', 'Baking', 'No cook'];
 const tagLabels = { All: 'All', 'Under 30': 'Under 30 min', Vegetarian: 'Vegetarian', 'High protein': 'High protein', Baking: 'Baking', 'No cook': 'No cook' };
 function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function route() { const h = location.hash.replace(/^#\/?/, ''); const [page, id] = h.split('/'); return { page: page || 'home', id: id || null }; }
+function route() { const parts = location.hash.replace(/^#\/?/, '').split('/'); return { page: parts[0] || 'home', id: parts[1] || null, extra: parts[2] || null }; }
 function go(path) { location.hash = '#/' + path.replace(/^\//, ''); }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200); }
 function saveFavs() { localStorage.setItem('mise-favs', JSON.stringify(state.favorites)); }
@@ -447,6 +649,8 @@ function headerHTML() {
     <a class="brand" href="#/" aria-label="Mise home"><i></i>mise</a>
     <nav class="nav-links" aria-label="Primary">
       <a href="#/" class="${['home','recipe','cook'].includes(page) ? 'active' : ''}">Recipes</a>
+      <a href="#/categories" class="${page === 'categories' ? 'active' : ''}">Categories</a>
+      <a href="#/groups" class="${page === 'groups' ? 'active' : ''}">Playlists</a>
       <a href="#/favourites" class="${page === 'favourites' ? 'active' : ''}">Saved</a>
       <a href="${state.signedIn ? '#/plans' : '#signin'}" data-plans class="${page === 'plans' ? 'active' : ''}">Meal plans</a>
     </nav>
@@ -462,6 +666,8 @@ function mobileNavHTML() {
   if (page === 'cook' && route().id) return '';
   const items = [
     { href: '#/', label: 'Recipes', icon: I.book, active: ['home','recipe','favourites'].includes(page) },
+    { href: '#/groups', label: 'Playlists', icon: I.layers, active: page === 'groups' },
+    { href: '#/categories', label: 'Browse', icon: I.list, active: page === 'categories' },
     { href: '#/cook', label: 'Cook', icon: I.flame, active: page === 'cook' },
     state.signedIn ? { href: '#/add', label: 'Add', icon: I.plus, active: page === 'add', primary: true } : { href: '#signin', label: 'Sign in', icon: I.user, active: false, auth: true, primary: true },
   ];
@@ -508,6 +714,7 @@ function cardHTML(r) {
         ${p && p.done >= p.total
           ? `<a class="btn btn-lime" href="#/cook/${r.id}" onclick="restartCook(event,'${r.id}')">${I.play}Cook again</a>`
           : `<a class="btn btn-lime" href="#/cook/${r.id}">${I.play}${p ? 'Resume' : 'Cook now'}</a>`}
+        <button class="btn btn-ghost btn-icon" onclick="openAddToGroup('${r.id}', event)" aria-label="Add ${esc(r.title)} to a playlist" title="Add to playlist">${I.layers}</button>
         <a class="btn btn-ghost btn-icon" href="#/recipe/${r.id}" aria-label="View recipe details for ${esc(r.title)}">${I.arrowR}</a>
       </div>
     </div>
@@ -558,8 +765,9 @@ function homeHTML() {
       <button class="shortcut" onclick="setFilter('No cook')"><span class="ic">${I.leaf}</span><span><b>No-cook ideas</b><small>Zero hob, zero oven</small></span><span class="arr">${I.arrowR}</span></button>
       <button class="shortcut" onclick="setFilter('Vegetarian')"><span class="ic">${I.layers}</span><span><b>Meat-free</b><small>Veggie-first recipes</small></span><span class="arr">${I.arrowR}</span></button>
     </div>
+    ${homePlaylistsHTML()}
     <section id="catalogue" aria-labelledby="all-title">
-      <div class="sec-head"><div><h2 id="all-title">All recipes</h2><p class="count">Every recipe is open to guests. Pick one and start cooking.</p></div></div>
+      <div class="sec-head"><div><h2 id="all-title">All recipes</h2><p class="count">Every recipe is open to guests. Pick one and start cooking.</p></div><a class="btn btn-ghost btn-sm" href="#/categories">${I.list}Browse by category</a></div>
       <div class="filter-row">
         <div class="chips" role="group" aria-label="Filter recipes">${filters.map((x) => `<button class="chip ${state.filter === x ? 'active' : ''}" onclick="setFilter('${x}')" aria-pressed="${state.filter === x}">${tagLabels[x]}</button>`).join('')}</div>
         <span class="result-count" id="result-count">${list.length} recipe${list.length === 1 ? '' : 's'}</span>
@@ -586,7 +794,7 @@ function detailHTML(r) {
           <p>${esc(r.description)}</p>
           <div class="banner-meta"><span class="tag">${I.flame}${esc(r.difficulty)}</span><span class="tag">${I.users}Serves ${r.servings}</span><span class="tag">${I.clock}${r.prep} min prep · ${r.cook} min cook</span><span class="tag">${r.calories} kcal</span>${r.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
         </div>
-        <div class="banner-actions"><a class="btn btn-lime btn-lg" href="#/cook/${r.id}">${I.play}${p ? 'Resume cooking' : 'Start cooking'}</a></div>
+        <div class="banner-actions"><a class="btn btn-lime btn-lg" href="#/cook/${r.id}">${I.play}${p ? 'Resume cooking' : 'Start cooking'}</a><button class="btn btn-ghost btn-lg" onclick="openAddToGroup('${r.id}', event)">${I.layers}Add to playlist</button></div>
       </div>
     </section>
     <div class="detail-body">
@@ -680,12 +888,19 @@ function toggleMobileIng() { state.mobileIng = !state.mobileIng; render(); }
 function cookHTML(r) {
   ensureCook(r);
   const c = state.cook;
-  if (c.finished) return `<main class="cook-page"><div class="wrap"><div class="stage-card finish">
+  if (c.finished) {
+    const next = nextInQueue(r.id);
+    return `<main class="cook-page"><div class="wrap"><div class="stage-card finish">
     <div class="ring">${I.chef}</div><span class="eyebrow">All ${r.steps.length} steps complete</span>
     <h2 class="head-font">That’s dinner sorted.</h2>
     <p>You cooked <strong>${esc(r.title)}</strong> from start to finish. Progress is cleared so the next cook starts fresh.</p>
-    <div class="row"><a class="btn btn-lime btn-lg" href="#/">Back to recipes</a><button class="btn btn-ghost btn-lg" onclick="restartCook(event,'${r.id}')">Cook it again</button></div>
+    ${next ? `<p style="color:var(--lime);font-size:13px;font-weight:600;margin-top:-10px;margin-bottom:20px">${next.recipe ? `Up next in <b>${esc(next.group.name)}</b>: ${esc(next.recipe.title)}` : `That was the last recipe in <b>${esc(next.group.name)}</b>.`}</p>` : ''}
+    <div class="row">${next && next.recipe
+      ? `<a class="btn btn-lime btn-lg" href="#/cook/${next.recipe.id}" onclick="setQueue('${next.group.id}')">${I.play}Cook next in playlist</a>`
+      : (next ? `<a class="btn btn-lime btn-lg" href="#/groups/${next.group.id}">${I.layers}Back to playlist</a>` : `<a class="btn btn-lime btn-lg" href="#/">Back to recipes</a>`)}<button class="btn btn-ghost btn-lg" onclick="restartCook(event,'${r.id}')">Cook it again</button></div>
+    ${next ? `<div style="margin-top:14px"><a class="link-btn" style="display:inline;color:var(--muted);font-size:12.5px" href="#/groups/${next.group.id}">Back to ${esc(next.group.name)}</a></div>` : ''}
   </div></div></main>`;
+  }
   const total = r.steps.length, step = r.steps[c.step], isDone = c.done.includes(c.step), doneCount = c.done.length, ingsChecked = c.ings.length;
   return `<main class="cook-page">
     <div class="cook-top"><div class="wrap">
@@ -752,9 +967,372 @@ function plansHTML() {
     <div class="panel" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><h2 class="head-font" style="font-size:26px;font-weight:600">Shopping for all four dinners</h2><p style="color:var(--muted);font-size:14px;margin-top:4px">28 ingredients, grouped by aisle.</p></div><button class="btn btn-lime" onclick="toast('Shopping list preview — 28 items across 6 aisles')">View shopping list ${I.arrowR}</button></div>
   </div></main>`;
 }
-function notFoundHTML() { return `<main class="page"><div class="wrap"><div class="empty" style="margin-top:26px"><strong>That recipe wandered off</strong>It may have been removed, or the link is a little off.<div style="margin-top:18px"><a class="btn btn-lime" href="#/">Back to recipes</a></div></div></div></main>`; }
+const MC_ORDER = ['dinners', 'breakfast', 'baking', 'fresh', 'comfort', 'small-plates'];
+const MC_FILTER_LABELS = { 'under-30': 'Under 30 min', vegetarian: 'Meat-free', 'high-protein': 'High protein', 'one-pot': 'One pot', 'make-ahead': 'Make ahead', 'no-cook': 'No cook', weekend: 'Weekend' };
+function mcChapters() {
+  const byId = Object.fromEntries(catChapterCounts().map((c) => [c.id, c]));
+  return MC_ORDER.map((id) => byId[id]).filter(Boolean);
+}
+function mcFiltersFor(base) {
+  const filters = [{ id: 'All', label: 'All' }];
+  for (const n of CATEGORY_NEEDS) {
+    const count = base.filter(n.test).length;
+    if (count > 0 && count < base.length && filters.length <= 4) {
+      filters.push({ id: n.id, label: MC_FILTER_LABELS[n.id] || n.short });
+    }
+  }
+  return filters;
+}
+function categoriesHTML() {
+  const chapters = mcChapters();
+  return `<main class="page cat-page"><div class="wrap">
+    <section class="mc-top">
+      <span class="eyebrow">Browse by category</span>
+      <h1 class="head-font">What are you <span>cooking?</span></h1>
+    </section>
+    <div class="mc-tiles">
+      ${chapters.map((c, i) => {
+        const size = i === 0 ? 'big' : i < 3 ? 'sm' : 'third';
+        return `<a class="mc-tile ${size}" href="#/categories/${c.id}">
+          <img src="${c.image}" alt="" loading="${i === 0 ? 'eager' : 'lazy'}">
+          <span class="mc-shade"></span>
+          <span class="mc-tile-title head-font">${esc(c.name)}</span>
+          <span class="mc-tile-arrow">${I.arrowR}</span>
+        </a>`;
+      }).join('')}
+    </div>
+  </div></main>`;
+}
+function categorySectionHTML(id) {
+  const chapter = catChapterById(id);
+  if (!chapter) return notFoundHTML();
+  if (state.categoryChapter !== id) { state.categoryChapter = id; state.categoryFilter = 'All'; }
+  const base = catRecipesIn(chapter);
+  const filters = mcFiltersFor(base);
+  const activeNeed = catNeedById(state.categoryFilter);
+  const validFilter = activeNeed && filters.some((f) => f.id === activeNeed.id) ? activeNeed : null;
+  const list = validFilter ? base.filter(validFilter.test) : base;
+  const activeId = validFilter ? validFilter.id : 'All';
+  return `<main class="page cat-page"><div class="wrap">
+    <div class="crumbs"><a class="back-link" href="#/categories">${I.chevL}All categories</a></div>
+    <section class="mc-banner">
+      <img src="${chapter.image}" alt="">
+      <span class="mc-banner-shade"></span>
+      <h1 class="head-font">${esc(chapter.name)}</h1>
+    </section>
+    ${filters.length > 1 ? `<div class="chips mc-filters" role="group" aria-label="Filter recipes">
+      ${filters.map((f) => `<button class="chip ${activeId === f.id ? 'active' : ''}" onclick="setCategoryFilter('${f.id}')" aria-pressed="${activeId === f.id}">${esc(f.label)}</button>`).join('')}
+    </div>` : ''}
+    <div class="grid">${list.map(cardHTML).join('')}</div>
+    <div class="mc-more"><a class="btn btn-ghost btn-sm" href="#/categories">${I.chevL}All categories</a></div>
+  </div></main>`;
+}
+function setCategoryFilter(f) { state.categoryFilter = f; render(); }
+
+/* ---------- Playlists (recipe groups) ---------- */
+function notFoundHTML() {
+  return `<main class="page"><div class="wrap"><div class="empty" style="margin-top:26px"><strong>That page wandered off</strong>It may have been removed, or the link is a little off.<div style="margin-top:18px"><a class="btn btn-lime" href="#/">Back to recipes</a></div></div></div></main>`;
+}
+const PLAYLIST_KEY = 'mise-playlists';
+const QUEUE_KEY = 'mise-queue';
+function cloneSeedGroups() { return GROUP_SEEDS.map((g) => ({ ...g, recipeIds: [...g.recipeIds] })); }
+function loadGroups() {
+  try {
+    const raw = localStorage.getItem(PLAYLIST_KEY);
+    if (raw == null) return cloneSeedGroups();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error('bad playlists');
+    return parsed.filter((g) => g && typeof g.id === 'string').map((g) => ({
+      ...g,
+      recipeIds: Array.isArray(g.recipeIds) ? g.recipeIds.filter((id) => !!getRecipe(id)) : [],
+    }));
+  } catch (e) {
+    return cloneSeedGroups();
+  }
+}
+function saveGroups() { localStorage.setItem(PLAYLIST_KEY, JSON.stringify(state.groups)); }
+state.groups = loadGroups();
+function groupById(id) { return state.groups.find((g) => g.id === id) || null; }
+function playlistRecipes(g) { return (g?.recipeIds || []).map(getRecipe).filter(Boolean); }
+function avgTimeText(list) { if (!list.length) return 'No recipes yet'; return `${Math.round(list.reduce((n, r) => n + r.totalTime, 0) / list.length)} min avg`; }
+function playlistCoverHTML(g) {
+  const items = playlistRecipes(g).slice(0, 4);
+  if (!items.length) return `<div class="pl-cover zero">${I.layers}</div>`;
+  const layout = items.length === 1 ? 'one' : items.length === 2 ? 'two' : items.length === 3 ? 'three' : 'four';
+  return `<div class="pl-cover ${layout}">${items.map((r) => `<img src="${r.cardImage}" alt="" loading="lazy">`).join('')}</div>`;
+}
+function playlistProgress(g) {
+  const list = playlistRecipes(g);
+  let done = 0, started = 0;
+  list.forEach((r) => { const p = progressInfo(r); if (p) { started++; if (p.done >= p.total) done++; } });
+  return { done, started, total: list.length };
+}
+function homePlaylistsHTML() {
+  if (!state.groups.length) return '';
+  return `<section class="home-pl" aria-labelledby="home-pl-title">
+    <div class="home-pl-head"><div><span class="eyebrow">Your playlists</span><h2 id="home-pl-title">Recipes, kept together.</h2></div><a class="btn btn-ghost btn-sm" href="#/groups">All playlists ${I.arrowR}</a></div>
+    <div class="home-pl-row">${state.groups.slice(0, 3).map((g) => {
+      const list = playlistRecipes(g);
+      const imgs = list.slice(0, 4).map((r) => `<img src="${r.cardImage}" alt="">`).join('');
+      return `<a class="home-pl-card" href="#/groups/${g.id}"><span class="home-pl-thumb">${imgs || I.layers}</span><span style="min-width:0"><b>${esc(g.name)}</b><small>${list.length} recipe${list.length === 1 ? '' : 's'}${list.length ? ` · ${avgTimeText(list)}` : ''}</small></span></a>`;
+    }).join('')}</div>
+  </section>`;
+}
+function groupsHTML() {
+  const groups = state.groups;
+  return `<main class="page"><div class="wrap">
+    <section class="pl-head">
+      <div><span class="eyebrow">Your recipe playlists</span><h1 class="head-font">Playlists for <span>what you’ll cook.</span></h1><p>Keep the recipes you want to think about together — a Christmas menu, a baking wishlist, the weeknight rotation. Add a recipe from any card, reorder the list and cook straight through it.</p></div>
+      <div class="pl-head-actions"><button class="btn btn-lime" onclick="openCreateGroup()">${I.plus}New playlist</button></div>
+    </section>
+    ${groups.length ? `<div class="pl-grid">${groups.map((g) => {
+      const list = playlistRecipes(g);
+      const first = list[0];
+      const prog = playlistProgress(g);
+      return `<article class="pl-card">
+        <a class="pl-cover-wrap" href="#/groups/${g.id}" aria-label="Open playlist ${esc(g.name)}">${playlistCoverHTML(g)}<span class="pl-cover-badge">${I.layers}${list.length} recipe${list.length === 1 ? '' : 's'}</span></a>
+        <div class="pl-card-body">
+          <h3><a href="#/groups/${g.id}">${esc(g.name)}</a></h3>
+          <p class="pl-card-note">${esc(g.note || 'No note yet — add one when you edit this playlist.')}</p>
+          <div class="pl-card-foot">
+            <span class="pl-meta">${list.length ? avgTimeText(list) : 'Empty playlist'}${prog.done ? ` · ${prog.done} cooked` : ''}</span>
+            ${first ? `<a class="btn btn-lime btn-sm" href="#/cook/${first.id}" onclick="setQueue('${g.id}')">${I.play}Play</a>` : `<a class="btn btn-ghost btn-sm" href="#/groups/${g.id}">Add recipes</a>`}
+          </div>
+        </div>
+      </article>`;
+    }).join('')}</div>` : `<div class="pl-empty"><h2>No playlists yet</h2><p>Playlists are yours: name one for an occasion, a mood or a skill you’re practising, then add recipes as you browse. Or start from one of these:</p><div class="pl-templates">${GROUP_TEMPLATES.map((t, i) => `<button onclick="createFromTemplate(${i})">${I.plus}${esc(t.name)}</button>`).join('')}</div></div>`}
+  </div></main>`;
+}
+function createFromTemplate(i) {
+  const t = GROUP_TEMPLATES[i]; if (!t) return;
+  let name = t.name, n = 2;
+  while (state.groups.some((g) => g.name.trim().toLowerCase() === name.toLowerCase())) { name = `${t.name} ${n++}`; }
+  const now = Date.now();
+  const g = { id: 'pl-' + now.toString(36), name, note: t.note, recipeIds: [...t.recipeIds], createdAt: now, updatedAt: now };
+  state.groups.unshift(g); saveGroups(); toast(`Created “${name}”`); go('groups/' + g.id);
+}
+function groupDetailHTML(id) {
+  const g = groupById(id); if (!g) return notFoundHTML();
+  const list = playlistRecipes(g);
+  const first = list.find((r) => { const p = progressInfo(r); return !p || p.done < p.total; }) || list[0];
+  const prog = playlistProgress(g);
+  const totalMin = list.reduce((n, r) => n + r.totalTime, 0);
+  return `<main class="page"><div class="wrap">
+    <div class="crumbs"><a class="back-link" href="#/groups">${I.chevL}All playlists</a><button class="btn btn-ghost btn-sm" onclick="openEditGroup('${g.id}')">${I.edit}Edit details</button></div>
+    <section class="pl-hero">
+      <div class="pl-hero-cover">${playlistCoverHTML(g)}</div>
+      <div class="pl-hero-copy">
+        <span class="eyebrow">Playlist · ${prog.done ? `${prog.done} of ${list.length} cooked` : 'Ready when you are'}</span>
+        <h1 class="head-font">${esc(g.name)}</h1>
+        <p class="pl-hero-note">${esc(g.note || 'No note yet. Add one so future-you remembers why these recipes belong together.')}</p>
+        <div class="pl-hero-meta">
+          <span><b>${list.length}</b> recipe${list.length === 1 ? '' : 's'}</span>
+          ${list.length ? `<span><b>${avgTimeText(list)}</b></span><span><b>${totalMin} min</b> total cook time</span>` : ''}
+        </div>
+        <div class="pl-hero-actions">
+          ${first ? `<a class="btn btn-lime btn-lg" href="#/cook/${first.id}" onclick="setQueue('${g.id}')">${I.play}Play all</a><span class="pl-toolbar-note">Starts with ${esc(first.title)}</span>` : ''}
+          <button class="btn btn-ghost" onclick="openAddRecipes('${g.id}')">${I.plus}Add recipes</button>
+        </div>
+      </div>
+    </section>
+    <div class="pl-toolbar">
+      <div><h2>Tracklist</h2><div class="pl-toolbar-note">${list.length ? 'Cook in order, jump around, or reorder to plan your week.' : 'An empty playlist is just a promise.'}</div></div>
+      ${list.length ? `<div class="pl-tools">
+        <button class="btn btn-ghost btn-sm" onclick="openAddRecipes('${g.id}')">${I.plus}Add recipes</button>
+        <button class="btn btn-ghost btn-sm" onclick="openEditGroup('${g.id}')">${I.edit}Edit</button>
+        <button class="btn btn-ghost btn-sm" onclick="openDeleteGroup('${g.id}')" style="color:var(--red)">${I.trash}Delete</button>
+      </div>` : ''}
+    </div>
+    ${list.length ? `<div class="trk-list">${list.map((r, i) => trackHTML(g, r, i, list.length)).join('')}</div>` : `<div class="pl-empty-tracks"><strong>Nothing in this playlist yet</strong>Add a few recipes and they’ll line up here like tracks.<div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn btn-lime" onclick="openAddRecipes('${g.id}')">${I.plus}Add recipes</button><button class="btn btn-ghost" onclick="openEditGroup('${g.id}')">Edit details</button><button class="btn btn-ghost" onclick="openDeleteGroup('${g.id}')">Delete playlist</button></div></div>`}
+  </div></main>`;
+}
+function trackHTML(g, r, i, total) {
+  const p = progressInfo(r);
+  const done = p && p.done >= p.total;
+  return `<article class="trk ${done ? 'done' : ''}">
+    <span class="trk-num">${done ? I.check : String(i + 1).padStart(2, '0')}</span>
+    <a href="#/recipe/${r.id}" aria-label="View ${esc(r.title)}"><img class="trk-img" src="${r.cardImage}" alt="" loading="lazy"></a>
+    <div class="trk-copy">
+      <a href="#/recipe/${r.id}">${esc(r.title)}</a>
+      <small><span>${I.clock}${r.totalTime} min</span><span>${esc(r.difficulty)}</span>${p ? `<span class="trk-progress">${done ? `${I.check}Cooked` : `Step ${p.current}/${p.total}`}</span>` : ''}</small>
+    </div>
+    <div class="trk-actions">
+      <button class="icon-btn" onclick="moveInGroup('${g.id}','${r.id}',-1)" ${i === 0 ? 'disabled' : ''} aria-label="Move ${esc(r.title)} up" title="Move up">${I.chevU}</button>
+      <button class="icon-btn" onclick="moveInGroup('${g.id}','${r.id}',1)" ${i === total - 1 ? 'disabled' : ''} aria-label="Move ${esc(r.title)} down" title="Move down">${I.chevD}</button>
+      <button class="icon-btn danger" onclick="removeFromGroup('${g.id}','${r.id}')" aria-label="Remove ${esc(r.title)} from playlist" title="Remove from playlist">${I.x}</button>
+      ${done
+        ? `<a class="btn btn-lime" href="#/cook/${r.id}" onclick="setQueue('${g.id}');restartCook(event,'${r.id}')">${I.play}Cook again</a>`
+        : `<a class="btn btn-lime" href="#/cook/${r.id}" onclick="setQueue('${g.id}')">${I.play}${p ? 'Resume' : 'Cook'}</a>`}
+    </div>
+  </article>`;
+}
+function setQueue(gid) { try { localStorage.setItem(QUEUE_KEY, JSON.stringify({ groupId: gid })); } catch (e) {} }
+function getQueue() {
+  try { const q = JSON.parse(localStorage.getItem(QUEUE_KEY) || 'null'); return q && q.groupId ? groupById(q.groupId) : null; } catch (e) { return null; }
+}
+function nextInQueue(currentId) {
+  const g = getQueue(); if (!g) return null;
+  const i = g.recipeIds.indexOf(currentId); if (i < 0) return null;
+  for (let k = i + 1; k < g.recipeIds.length; k++) { const r = getRecipe(g.recipeIds[k]); if (r) return { group: g, recipe: r }; }
+  return { group: g, recipe: null };
+}
+function moveInGroup(gid, rid, dir) {
+  const g = groupById(gid); if (!g) return;
+  const i = g.recipeIds.indexOf(rid), j = i + dir;
+  if (i < 0 || j < 0 || j >= g.recipeIds.length) return;
+  const ids = [...g.recipeIds]; [ids[i], ids[j]] = [ids[j], ids[i]];
+  g.recipeIds = ids; g.updatedAt = Date.now(); saveGroups(); render();
+}
+function removeFromGroup(gid, rid) {
+  const g = groupById(gid); if (!g) return;
+  g.recipeIds = g.recipeIds.filter((x) => x !== rid); g.updatedAt = Date.now(); saveGroups();
+  toast(`Removed from “${g.name}”`); render();
+}
+function closeModal() { $('#modal-root').innerHTML = ''; }
+function openGroupModal(inner) {
+  $('#modal-root').innerHTML = `<div class="modal-back" data-close="1"><div class="modal gm" role="dialog" aria-modal="true" aria-labelledby="gm-title">${inner}</div></div>`;
+  $('#modal-root .modal-back')?.addEventListener('click', (e) => { if (e.target.dataset.close) closeModal(); });
+}
+function openCreateGroup(recipeId = '') {
+  const r = recipeId ? getRecipe(recipeId) : null;
+  openGroupModal(`
+    <button class="modal-close" onclick="closeModal()" aria-label="Close">${I.x}</button>
+    <div class="gm-head"><span class="eyebrow">${r ? 'Add to new playlist' : 'New playlist'}</span><h2 id="gm-title" class="head-font">Name your playlist.</h2><p>Like a Spotify playlist, but for recipes: Christmas dinner ideas, challenging bakes, easy workweek dinners — anything you want to keep together in your head.</p></div>
+    <form onsubmit="submitCreateGroup(event, '${recipeId}')" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="gm-body">
+        ${r ? `<p style="font-size:13px;color:var(--muted);margin-bottom:4px">First track: <b style="color:var(--text)">${esc(r.title)}</b></p>` : ''}
+        <label class="gm-label" for="gm-name">Playlist name</label>
+        <input class="gm-input" id="gm-name" name="name" placeholder="e.g. Sunday baking projects" maxlength="60" autocomplete="off" required>
+        <div class="gm-ideas">${GROUP_NAME_IDEAS.map((n) => `<button type="button" onclick="document.getElementById('gm-name').value='${esc(n)}'">${esc(n)}</button>`).join('')}</div>
+        <label class="gm-label" for="gm-note">Note <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label>
+        <input class="gm-input" id="gm-note" name="note" placeholder="What’s this playlist for?" maxlength="140" autocomplete="off">
+      </div>
+      <div class="gm-foot"><button class="btn btn-lime" type="submit">${r ? 'Create playlist & add recipe' : 'Create playlist'}</button><button class="link-btn" type="button" onclick="closeModal()">Cancel</button></div>
+    </form>
+  `);
+  setTimeout(() => $('#gm-name')?.focus(), 30);
+}
+function submitCreateGroup(e, recipeId) {
+  e.preventDefault();
+  const name = ($('#gm-name')?.value || '').trim();
+  const note = ($('#gm-note')?.value || '').trim();
+  if (!name) { toast('Give the playlist a name first'); return; }
+  if (state.groups.some((g) => g.name.trim().toLowerCase() === name.toLowerCase())) { toast('You already have a playlist with that name'); $('#gm-name')?.focus(); return; }
+  const now = Date.now();
+  const g = { id: 'pl-' + now.toString(36) + Math.floor(Math.random() * 100), name, note, recipeIds: recipeId ? [recipeId] : [], createdAt: now, updatedAt: now };
+  state.groups.unshift(g); saveGroups(); closeModal();
+  toast(recipeId ? `Added to new playlist “${name}”` : `Created “${name}”`);
+  go('groups/' + g.id);
+}
+function openEditGroup(gid) {
+  const g = groupById(gid); if (!g) return;
+  openGroupModal(`
+    <button class="modal-close" onclick="closeModal()" aria-label="Close">${I.x}</button>
+    <div class="gm-head"><span class="eyebrow">Edit playlist</span><h2 id="gm-title" class="head-font">Playlist details.</h2><p>Rename it or change the note. The recipes stay put.</p></div>
+    <form onsubmit="submitEditGroup(event, '${gid}')" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="gm-body">
+        <label class="gm-label" for="gm-name">Playlist name</label>
+        <input class="gm-input" id="gm-name" value="${esc(g.name)}" maxlength="60" autocomplete="off" required>
+        <label class="gm-label" for="gm-note">Note <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label>
+        <input class="gm-input" id="gm-note" value="${esc(g.note || '')}" maxlength="140" autocomplete="off" placeholder="What’s this playlist for?">
+      </div>
+      <div class="gm-foot"><button class="btn btn-lime" type="submit">Save changes</button><button class="link-btn" type="button" onclick="closeModal()">Cancel</button></div>
+    </form>
+  `);
+  setTimeout(() => $('#gm-name')?.focus(), 30);
+}
+function submitEditGroup(e, gid) {
+  e.preventDefault();
+  const g = groupById(gid); if (!g) return;
+  const name = ($('#gm-name')?.value || '').trim();
+  const note = ($('#gm-note')?.value || '').trim();
+  if (!name) { toast('Give the playlist a name first'); return; }
+  if (state.groups.some((x) => x.id !== gid && x.name.trim().toLowerCase() === name.toLowerCase())) { toast('You already have a playlist with that name'); return; }
+  g.name = name; g.note = note; g.updatedAt = Date.now(); saveGroups(); closeModal(); toast('Playlist updated'); render();
+}
+function openDeleteGroup(gid) {
+  const g = groupById(gid); if (!g) return;
+  openGroupModal(`
+    <button class="modal-close" onclick="closeModal()" aria-label="Close">${I.x}</button>
+    <div class="gm-head"><span class="eyebrow">Delete playlist</span><h2 id="gm-title" class="head-font">Delete “${esc(g.name)}”?</h2><p>The ${g.recipeIds.length} recipe${g.recipeIds.length === 1 ? '' : 's'} in it stay in your library — only the playlist goes.</p></div>
+    <div class="gm-foot" style="padding-top:22px"><button class="btn btn-lime" type="button" style="background:var(--red);color:#1a0b0b" onclick="deleteGroup('${gid}')">${I.trash}Delete playlist</button><button class="link-btn" type="button" onclick="closeModal()">Keep it</button></div>
+  `);
+}
+function deleteGroup(gid) {
+  const g = groupById(gid); if (!g) return;
+  state.groups = state.groups.filter((x) => x.id !== gid); saveGroups(); closeModal(); toast(`Deleted “${g.name}”`);
+  if (route().page === 'groups' && route().id) go('groups'); else render();
+}
+function openAddToGroup(rid, ev) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  const r = getRecipe(rid); if (!r) return;
+  const rows = state.groups.map((g) => {
+    const has = g.recipeIds.includes(rid);
+    return `<button type="button" class="gs-row ${has ? 'on' : ''}" onclick="toggleRecipeInPlaylist('${g.id}','${rid}')">
+      <span class="gs-check">${has ? I.check : ''}</span>
+      <span class="gs-row-copy"><b>${esc(g.name)}</b><small>${g.recipeIds.length} recipe${g.recipeIds.length === 1 ? '' : 's'}${has ? ' · in this playlist' : ''}</small></span>
+    </button>`;
+  }).join('');
+  openGroupModal(`
+    <button class="modal-close" onclick="closeModal()" aria-label="Close">${I.x}</button>
+    <div class="gm-head"><span class="eyebrow">Add to playlist</span><h2 id="gm-title" class="head-font">${esc(r.title)}</h2><p>Tap a playlist to add this recipe. Changes save as you go.</p></div>
+    <div class="gm-body"><div class="gm-list">${rows || `<p style="font-size:13.5px;color:var(--muted)">No playlists yet — create your first one below.</p>`}</div></div>
+    <div class="gm-foot"><button class="btn btn-lime" type="button" onclick="openCreateGroup('${rid}')">${I.plus}New playlist with this recipe</button><button class="link-btn" type="button" onclick="closeModal()">Done</button></div>
+  `);
+}
+function toggleRecipeInPlaylist(gid, rid) {
+  const g = groupById(gid); if (!g) return;
+  const has = g.recipeIds.includes(rid);
+  g.recipeIds = has ? g.recipeIds.filter((x) => x !== rid) : [...g.recipeIds, rid];
+  g.updatedAt = Date.now(); saveGroups(); render();
+  toast(has ? `Removed from “${g.name}”` : `Added to “${g.name}”`);
+  openAddToGroup(rid);
+}
+function groupPickerListHTML(gid, q) {
+  const g = groupById(gid); if (!g) return '';
+  const query = (q || '').trim().toLowerCase();
+  const list = RECIPES.filter((r) => !query || [r.title, r.short, r.category, ...r.tags].join(' ').toLowerCase().includes(query));
+  if (!list.length) return `<p style="font-size:13px;color:var(--muted);padding:14px 4px">No recipes match “${esc(q.trim())}”.</p>`;
+  return list.map((r) => {
+    const inG = g.recipeIds.includes(r.id);
+    return `<div class="gp-item ${inG ? 'in' : ''}">
+      <img src="${r.cardImage}" alt="" loading="lazy">
+      <div style="min-width:0"><b>${esc(r.title)}</b><small>${r.totalTime} min · ${esc(r.category)}${inG ? ' · in playlist' : ''}</small></div>
+      ${inG
+        ? `<button class="icon-btn" onclick="togglePickerRecipe('${gid}','${r.id}')" aria-label="Remove ${esc(r.title)} from playlist" title="Remove from playlist">${I.check}</button>`
+        : `<button class="btn btn-ghost btn-sm" onclick="togglePickerRecipe('${gid}','${r.id}')">${I.plus}Add</button>`}
+    </div>`;
+  }).join('');
+}
+function openAddRecipes(gid) {
+  const g = groupById(gid); if (!g) return;
+  state.pickerQuery = '';
+  openGroupModal(`
+    <button class="modal-close" onclick="closeModal()" aria-label="Close">${I.x}</button>
+    <div class="gm-head"><span class="eyebrow">${esc(g.name)}</span><h2 id="gm-title" class="head-font">Add recipes</h2><p>Pick from all ${RECIPES.length} recipes. Tap add or remove — your playlist updates straight away.</p>
+    <div class="gp-search">${I.search}<input class="gm-input" id="gp-search" type="search" placeholder="Search recipes or ingredients…" oninput="updateGroupPicker('${gid}', this.value)" aria-label="Search recipes to add"></div></div>
+    <div class="gm-body" style="padding-top:8px"><div id="gp-list">${groupPickerListHTML(gid, '')}</div></div>
+    <div class="gm-foot"><button class="btn btn-lime" type="button" onclick="closeModal()">Done</button></div>
+  `);
+}
+function updateGroupPicker(gid, q) {
+  state.pickerQuery = q;
+  const el = $('#gp-list'); if (!el) return;
+  const body = el.parentElement; const top = body ? body.scrollTop : 0;
+  el.innerHTML = groupPickerListHTML(gid, q);
+  if (body) body.scrollTop = top;
+}
+function togglePickerRecipe(gid, rid) {
+  const g = groupById(gid); if (!g) return;
+  const has = g.recipeIds.includes(rid);
+  g.recipeIds = has ? g.recipeIds.filter((x) => x !== rid) : [...g.recipeIds, rid];
+  g.updatedAt = Date.now(); saveGroups(); render();
+  toast(has ? `Removed from “${g.name}”` : `Added to “${g.name}”`);
+  updateGroupPicker(gid, state.pickerQuery);
+}
+
 function render() {
-  const { page, id } = route();
+  const { page, id, extra } = route();
   const sameRoute = render._key === location.hash; render._key = location.hash;
   let main = '';
   const inCook = page === 'cook' && !!id;
@@ -763,6 +1341,12 @@ function render() {
   else if (page === 'recipe') { const r = getRecipe(id); main = r ? detailHTML(r) : notFoundHTML(); }
   else if (inCook) { const r = getRecipe(id); if (r) main = cookHTML(r); else { clearTimer(); main = notFoundHTML(); } }
   else if (page === 'cook') { clearTimer(); main = cookIndexHTML(); }
+  else if (page === 'categories') {
+    main = id ? categorySectionHTML(id) : categoriesHTML();
+  }
+  else if (page === 'groups') {
+    main = id ? groupDetailHTML(id) : groupsHTML();
+  }
   else if (page === 'favourites') main = favouritesHTML();
   else if (page === 'add') main = addHTML();
   else if (page === 'plans') main = plansHTML();

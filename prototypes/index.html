@@ -44,6 +44,8 @@ h1,h2,h3,p{margin:0}
 .hero-meta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:30px;font-size:13px;color:var(--muted)}
 .hero-meta b{color:var(--ink);font-weight:800}
 .hero-meta i{width:4px;height:4px;border-radius:50%;background:#c2bbae;display:block}
+.hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:28px}
+.hero-actions .new{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:#f5e0d5;color:#9f3e20}
 
 /* Concept rows */
 .concepts{padding:10px 0 40px}
@@ -68,8 +70,8 @@ h1,h2,h3,p{margin:0}
 .vibes{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
 .vibe{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.55);font-size:11.5px;font-weight:700;color:#5e655a}
 .copy ul{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:9px}
-.copy li{display:flex;gap:10px;font-size:13.5px;line-height:1.5;color:#444b42}
-.copy li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:7px;flex:none}
+.copy li{display:block;position:relative;padding-left:16px;font-size:13.5px;line-height:1.55;color:#444b42}
+.copy li::before{content:"";position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .copy li b{color:var(--ink);font-weight:800}
 .copy .actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:24px}
 .concept[data-theme="hearth"]{--accent:#bf4f2b}
@@ -140,7 +142,7 @@ footer a{font-weight:700;color:var(--ink);text-decoration:underline;text-underli
 <body>
 <header class="site-head"><div class="wrap head-in">
   <a class="logo" href="#top"><span class="logo-mark">🍳</span><span>Recipes app <em>· UI concepts</em></span></a>
-  <nav><a href="#concepts">Prototypes</a><a href="#changes">What changes</a><a href="#compare">Compare</a></nav>
+  <nav><a href="#concepts">Prototypes</a><a href="groups.html">Recipe groups</a><a href="categories.html">Categories page</a><a href="#changes">What changes</a><a href="#compare">Compare</a></nav>
   <a class="btn btn-dark btn-sm" href="#concepts">View prototypes</a>
 </div></header>
 <main id="top">
@@ -150,6 +152,12 @@ footer a{font-weight:700;color:var(--ink);text-decoration:underline;text-underli
     <p>Same brief, three distinct directions. Every prototype is a clickable HTML file: browse as a guest, open a recipe, jump straight into cook mode, check ingredients, run a timer and watch your progress stick after a refresh.</p>
     <div class="hero-meta">
       <span><b>3</b> complete concepts</span><i></i><span><b>0</b> sign-in walls</span><i></i><span><b>1 tap</b> from card to cook mode</span>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-dark" href="groups.html">Explore the new Recipe groups prototypes ↗</a>
+      <span class="new">New · playlist for recipes</span>
+      <a class="btn btn-line" href="categories.html">Categories page prototypes ↗</a>
+      <a class="btn btn-line" href="mise.html#/groups" target="_blank" rel="noopener">Open Mise playlists ↗</a>
     </div>
   </div></section>
   <section class="concepts" id="concepts"><div class="wrap">
@@ -261,6 +269,6 @@ footer a{font-weight:700;color:var(--ink);text-decoration:underline;text-underli
     </div>
   </div></section>
 </main>
-<footer><div class="wrap foot-in"><span>Recipes app · UI modernisation concepts · 8 demo recipes, 3 directions</span><span><a href="#top">Back to top ↑</a></span></div></footer>
+<footer><div class="wrap foot-in"><span>Recipes app · UI modernisation concepts · 36 demo recipes, 3 directions + categories &amp; recipe-group prototypes</span><span><a href="groups.html">Recipe groups</a> · <a href="categories.html">Categories prototypes</a> · <a href="#top">Back to top ↑</a></span></div></footer>
 </body>
 </html>

@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe groups — user journey prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f0e8; --paper:#fbfaf6; --ink:#1e231d; --muted:#6d7268; --line:#ddd8cb;
+  --accent:#2d5a3f; --amber:#efc66c; --terra:#b95834; --shadow:0 24px 60px -34px rgba(40,34,20,.35);
+  --serif:'Fraunces',Georgia,serif; --sans:'Manrope',system-ui,sans-serif; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{width:min(1180px,calc(100% - 40px));margin:0 auto}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid transparent;font-weight:700;font-size:14px;transition:all .18s ease;white-space:nowrap;background:none}
+.btn:hover{transform:translateY(-1px)}
+.btn-dark{background:var(--ink);color:#fff}
+.btn-line{background:transparent;border-color:#cfc9ba;color:var(--ink)}
+.btn-line:hover{background:#fff}
+.btn-sm{min-height:40px;padding:0 17px;font-size:13px}
+.site-head{position:sticky;top:0;z-index:50;background:rgba(243,240,232,.88);backdrop-filter:blur(16px);border-bottom:1px solid rgba(221,216,203,.7)}
+.head-in{height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;letter-spacing:-.01em}
+.logo em{font-style:normal;color:var(--muted);font-weight:600}
+.logo-mark{width:32px;height:32px;border-radius:11px;background:var(--ink);display:grid;place-items:center;font-size:16px}
+.site-head nav{display:flex;gap:24px;font-size:13px;font-weight:600;color:var(--muted)}
+.site-head nav a:hover{color:var(--ink)}
+
+.hero{padding:64px 0 42px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-160px;top:-160px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(239,198,108,.25),transparent 68%);pointer-events:none}
+.hero .wrap{position:relative;max-width:1000px}
+.hero h1{font-family:var(--serif);font-size:clamp(44px,6.4vw,80px);font-weight:600;line-height:1.02;letter-spacing:-.035em;margin:14px 0 20px;max-width:16ch}
+.hero h1 em{font-weight:500;color:var(--terra)}
+.hero p{font-size:17px;line-height:1.68;color:var(--muted);max-width:700px}
+.hero-meta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:26px;font-size:13px;color:var(--muted)}
+.hero-meta b{color:var(--ink);font-weight:800}
+.hero-meta i{width:4px;height:4px;border-radius:50%;background:#c2bbae;display:block}
+.hero-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}
+
+.brief{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;padding:0 0 34px}
+.brief-card{padding:26px 28px;border-radius:24px;background:var(--paper);border:1px solid var(--line)}
+.brief-card.dark{background:var(--ink);color:#fff;border-color:transparent}
+.brief-card.dark .eyebrow{color:var(--amber)}
+.brief-card h2{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.12;margin:7px 0 8px}
+.brief-card p{font-size:13.5px;line-height:1.65;color:var(--muted)}
+.brief-card.dark p{color:#c8cdc2}
+.brief-points{display:grid;gap:8px;margin-top:14px}
+.brief-points span{display:block;position:relative;padding-left:15px;font-size:13px;line-height:1.5;color:#d9ded4}
+.brief-points span::before{content:"";position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.brief-points b{color:#fff;font-weight:700}
+.example-pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.example-pills span{padding:5px 11px;border-radius:999px;background:#ece8dd;font-size:12px;font-weight:700;color:#4d554b}
+.brief-card.dark .example-pills span{background:rgba(255,255,255,.09);color:#e3e7dc}
+
+.concepts{padding:12px 0 20px}
+.sec-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:22px}
+.sec-intro h2{font-family:var(--serif);font-size:clamp(32px,4vw,46px);font-weight:600;letter-spacing:-.03em;line-height:1.06;margin-top:8px}
+.sec-intro p{color:var(--muted);font-size:14.5px;line-height:1.65;max-width:56ch}
+.concept-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.concept{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:26px;overflow:hidden;transition:transform .28s ease,box-shadow .28s ease}
+.concept:hover{transform:translateY(-5px);box-shadow:var(--shadow)}
+.concept[data-theme="hearth"]{--accent:#bf4f2b;--mini:#f6f0e6;--mini-ink:#25281f}
+.concept[data-theme="mise"]{--accent:#5f8a00;--mini:#0b0d0a;--mini-ink:#f2f4ea}
+.concept[data-theme="sage"]{--accent:#214a35;--mini:#edf0e6;--mini-ink:#18231b}
+.mini-shot{position:relative;background:var(--mini);color:var(--mini-ink);border-bottom:1px solid var(--line);padding:14px 16px 16px;min-height:196px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.mini-shot::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 85% 15%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 55%)}
+.mini-bar{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;letter-spacing:.04em;text-transform:uppercase;opacity:.62;position:relative}
+.mini-bar i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.35;display:block}
+.mini-cover{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;height:72px;border-radius:12px;overflow:hidden;flex:none}
+.mini-cover img{width:100%;height:100%;object-fit:cover}
+.mini-title{position:relative;font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:-.02em;line-height:1.1}
+.concept[data-theme="mise"] .mini-title{font-family:var(--sans);letter-spacing:-.03em}
+.mini-meta{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;opacity:.7;margin-top:auto}
+.mini-pill{font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:var(--accent);color:#fff;white-space:nowrap}
+.concept[data-theme="mise"] .mini-pill{color:#11160a;background:#d6ff4f}
+.concept-body{padding:22px 22px 20px;display:flex;flex-direction:column;flex:1}
+.concept .num{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--muted)}
+.concept h3{font-family:var(--serif);font-size:36px;font-weight:600;letter-spacing:-.03em;line-height:1.04;margin:6px 0 4px}
+.concept .tagline{font-size:14px;font-weight:700;letter-spacing:-.01em;color:#343b33;line-height:1.4}
+.concept-body>p{color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:9px}
+.vibes{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+.vibe{padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.55);font-size:11px;font-weight:700;color:#5e655a}
+.concept ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.concept li{display:block;position:relative;padding-left:14px;font-size:12.5px;line-height:1.55;color:#494f46}
+.concept li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.concept li b{color:var(--ink);font-weight:800}
+.concept-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;padding-top:18px}
+.concept-links a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.58);font-size:11.5px;font-weight:700;color:#4e554a;transition:all .15s}
+.concept-links a:hover{background:#fff;color:var(--ink);border-color:#c7c0b1}
+.concept-links a.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.concept-links a.primary:hover{background:var(--accent)}
+
+.band{padding:48px 0}
+.band-alt{background:rgba(251,250,246,.66);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.band-head{max-width:720px;margin-bottom:24px}
+.band-head h2{font-family:var(--serif);font-size:clamp(30px,3.7vw,44px);font-weight:600;letter-spacing:-.03em;line-height:1.08;margin-top:9px}
+.band-head p{color:var(--muted);font-size:14.5px;line-height:1.65;margin-top:10px;max-width:66ch}
+.band-head code,.note code,.step-card code,.jm-card code{font-family:var(--mono);font-size:11.5px;background:#ece8dd;border-radius:5px;padding:1px 5px;color:#333a32}
+
+/* Journey overview rail */
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;counter-reset:stage}
+.flow-card{position:relative;padding:18px 16px 16px;border-radius:18px;border:1px solid var(--line);background:var(--paper)}
+.flow-card .n{width:30px;height:30px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;margin-bottom:12px}
+.flow-card h3{font-size:14.5px;font-weight:800;letter-spacing:-.015em;line-height:1.25}
+.flow-card p{font-size:12.5px;line-height:1.55;color:var(--muted);margin-top:6px}
+.flow-card .where{display:block;margin-top:11px;font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+
+/* Journey map */
+.jm{display:grid;gap:14px;margin-top:6px}
+.jm-stage{display:grid;grid-template-columns:64px minmax(0,1.12fr) minmax(0,.88fr);gap:20px;padding:24px 26px;border-radius:24px;background:var(--paper);border:1px solid var(--line)}
+.jm-no{font-family:var(--serif);font-size:40px;font-weight:600;line-height:1;color:var(--accent);letter-spacing:-.03em}
+.jm-main h3{font-family:var(--serif);font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.jm-goal{display:inline-block;margin:8px 0 8px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.jm-main p{font-size:13.5px;line-height:1.65;color:#4c534a}
+.jm-main p + p{margin-top:8px}
+.jm-main b{color:var(--ink);font-weight:800}
+.jm-side{display:flex;flex-direction:column;gap:10px;border-left:1px solid var(--line);padding-left:20px}
+.jm-side h4{margin:0;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.jm-links{display:flex;flex-wrap:wrap;gap:6px}
+.jm-links a{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.55);font-size:11.5px;font-weight:700;color:#454c43;transition:all .15s}
+.jm-links a:hover{background:#fff;border-color:#c7c0b1;color:var(--ink)}
+.jm-links a[data-p="hearth"]::before,.jm-links a[data-p="mise"]::before,.jm-links a[data-p="sage"]::before{content:"";width:7px;height:7px;border-radius:50%;display:block}
+.jm-links a[data-p="hearth"]::before{background:#bf4f2b}
+.jm-links a[data-p="mise"]::before{background:#9cc41f}
+.jm-links a[data-p="sage"]::before{background:#214a35}
+.jm-note{font-size:12px;line-height:1.55;color:var(--muted);margin:0}
+.jm-note b{color:#3f463d}
+
+/* Divergence table */
+.compare{overflow-x:auto;border:1px solid var(--line);border-radius:24px;background:var(--paper)}
+.compare table{width:100%;min-width:820px;border-collapse:collapse;font-size:13.5px}
+.compare th,.compare td{text-align:left;padding:15px 20px;border-bottom:1px solid var(--line);vertical-align:top}
+.compare tr:last-child td,.compare tr:last-child th{border-bottom:0}
+.compare thead th{background:rgba(236,232,221,.6);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.compare tbody th{width:170px;font-weight:800;color:#3d443b;background:rgba(236,232,221,.32)}
+.compare td b{font-weight:800;color:var(--ink)}
+.compare td span{color:var(--muted)}
+
+/* Decisions + edge cases */
+.decisions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.decision{padding:22px;border-radius:20px;border:1px solid var(--line);background:var(--paper)}
+.decision .tagline{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.decision h3{font-size:16.5px;font-weight:800;letter-spacing:-.015em;line-height:1.25;margin:7px 0 6px}
+.decision p{font-size:13px;line-height:1.6;color:var(--muted)}
+.decision p b{color:var(--ink);font-weight:800}
+.decision.open{background:#fbf1d7;border-color:#ecd9a9}
+.decision.open .tagline{color:#8a6b1f}
+.decision.open p{color:#665628}
+
+/* Walkthrough */
+.how{display:grid;grid-template-columns:.95fr 1.05fr;gap:16px}
+.how-card{padding:26px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.42)}
+.how-card h3{font-size:18px;font-weight:800;letter-spacing:-.015em}
+.how-card p{color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:6px}
+.how-card ol{margin:14px 0 0;padding-left:20px;color:#4a5148;font-size:13.5px;line-height:1.8}
+.how-card li b{color:var(--ink)}
+.how-card li + li{margin-top:4px}
+.how-card .pill-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.how-card .pill-row span{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#ebe7dc;color:#5d655a}
+.reset-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.reset-row button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.6);font-size:11.5px;font-weight:700;color:#4e554a}
+.reset-row button:hover{background:#fff;border-color:#c7b8a0;color:var(--ink)}
+.reset-msg{font-size:12px;color:var(--accent);font-weight:700;margin-top:8px;min-height:18px}
+.note{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:16px 18px;border-radius:16px;background:#fbf1d7;border:1px solid #ecd9a9;color:#5f512b;font-size:13px;line-height:1.6}
+.note b{color:#3e3418}
+footer{padding:30px 0 44px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+.foot-in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer a{font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+
+@media (max-width:1040px){
+  .flow{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .jm-stage{grid-template-columns:48px minmax(0,1fr)}
+  .jm-side{grid-column:2;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:14px}
+  .decisions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:980px){
+  .site-head nav{display:none}
+  .brief{grid-template-columns:1fr}
+  .concept-grid{grid-template-columns:1fr}
+  .how{grid-template-columns:1fr}
+  .sec-intro{align-items:flex-start;flex-direction:column;gap:8px}
+}
+@media (max-width:660px){
+  .wrap{width:calc(100% - 32px)}
+  .logo em{display:none}
+  .head-in{height:60px}
+  .hero{padding:44px 0 32px}
+  .hero h1{font-size:clamp(40px,12vw,56px)}
+  .hero p{font-size:15.5px}
+  .hero-meta{gap:12px;font-size:12px}
+  .hero-actions .btn{flex:1}
+  .brief-card{padding:22px 20px;border-radius:20px}
+  .band{padding:36px 0}
+  .flow{grid-template-columns:1fr 1fr}
+  .flow-card{padding:15px 14px}
+  .jm-stage{grid-template-columns:1fr;padding:20px 18px;gap:10px}
+  .jm-no{font-size:32px}
+  .jm-side{grid-column:auto}
+  .decisions{grid-template-columns:1fr}
+  .how-card{padding:22px 18px;border-radius:20px}
+  .concept-body{padding:20px 18px 18px}
+}
+</style>
+</head>
+<body>
+<header class="site-head"><div class="wrap head-in">
+  <a class="logo" href="index.html"><span class="logo-mark">◎</span>Recipes app <em>· prototype pack</em></a>
+  <nav aria-label="Prototype pages">
+    <a href="index.html">Overview</a>
+    <a href="categories.html">Categories</a>
+    <a href="groups.html">Recipe groups</a>
+    <a href="#journey">Journey map</a>
+    <a href="#decisions">Decisions</a>
+  </nav>
+</div></header>
+
+<main id="top">
+  <section class="hero"><div class="wrap">
+    <span class="eyebrow">Feature prototype pack · December 2026</span>
+    <h1>Recipe groups: a playlist for every <em>recipe mood.</em></h1>
+    <p>Favourites are one flat bucket. Tags are a shared taxonomy. Neither holds “Xmas dinner ideas”, “challenging bakes” or “easy workweek dinners” the way a person actually thinks about them. This pack maps the end-to-end journey for user-made groups — and prototypes it three ways inside the existing Hearth, Mise and Sage directions.</p>
+    <div class="hero-meta">
+      <span><b>3</b> working directions</span><i></i><span><b>6</b> journey stages mapped</span><i></i><span><b>36</b> recipes to collect</span><i></i><span><b>0</b> dead ends</span>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-dark" href="#journey">Read the journey map ↓</a>
+      <a class="btn btn-line" href="hearth.html#/groups" target="_blank" rel="noopener">Hearth collections ↗</a>
+      <a class="btn btn-line" href="mise.html#/groups" target="_blank" rel="noopener">Mise playlists ↗</a>
+      <a class="btn btn-line" href="sage.html#/groups" target="_blank" rel="noopener">Sage shelves ↗</a>
+    </div>
+  </div></section>
+
+  <section class="wrap brief">
+    <article class="brief-card">
+      <span class="eyebrow">The idea</span>
+      <h2>Let people name their own shelf of recipes.</h2>
+      <p>Groups are personal, user-named lists of recipes. A recipe can sit in several groups (like a song on several playlists), order is yours to set, and recipes are only ever borrowed — removing a group never deletes a recipe from the library.</p>
+      <div class="example-pills"><span>🎄 Christmas dinner ideas</span><span>🥐 Challenging bakes</span><span>🍝 Easy workweek dinners</span><span>🥗 Make-ahead lunches</span></div>
+    </article>
+    <article class="brief-card dark">
+      <span class="eyebrow">What this prototype pack tests</span>
+      <h2>The journey, not just the CRUD.</h2>
+      <div class="brief-points">
+        <span><b>Capture from anywhere.</b> Add a recipe to a group from a card, a recipe page, or from inside a group.</span>
+        <span><b>Create without friction.</b> Name + optional note, with suggested names and starter templates; no account wall in the prototype.</span>
+        <span><b>Make the group useful.</b> Reorder and remove recipes, then jump into any one to cook. Mise and Sage can run through a group in order; Hearth stays per-recipe since full-list cooking belongs to meal plans.</span>
+        <span><b>Give it a way back.</b> The home page and navigation carry your groups so they’re not a one-off filing cabinet.</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="concepts" id="concepts"><div class="wrap">
+    <div class="sec-intro">
+      <div><span class="eyebrow">Three directions, one feature</span><h2>Same journey. Three personalities.</h2></div>
+      <p>All three are clickable and start with the same three seeded groups. Open a direction, then try the five-minute walkthrough at the bottom of this page.</p>
+    </div>
+    <div class="concept-grid">
+
+      <article class="concept" data-theme="hearth">
+        <div class="mini-shot">
+          <div class="mini-bar"><i></i><i></i><i></i><span>hearth · collections</span></div>
+          <div class="mini-cover">
+            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=300&q=70" alt="">
+            <img src="https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=300&q=70" alt="">
+            <img src="https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?auto=format&fit=crop&w=300&q=70" alt="">
+            <img src="https://images.unsplash.com/photo-1608198093002-ad4e005484ec?auto=format&fit=crop&w=300&q=70" alt="">
+          </div>
+          <div class="mini-title">Christmas dinner ideas</div>
+          <div class="mini-meta"><span>6 recipes · 42 min avg</span><span class="mini-pill">Add recipes</span></div>
+        </div>
+        <div class="concept-body">
+          <span class="num">01 · WARM EDITORIAL</span>
+          <h3>Collections</h3>
+          <div class="tagline">Your personal cookbook chapters.</div>
+          <p>A collection feels like a chapter you wrote into a favourite cookbook. Covers are collages, titles are serif, and the group page presents its recipes as a photo grid you can reorder by dragging cards into place.</p>
+          <div class="vibes"><span class="vibe">Cream + terracotta</span><span class="vibe">Fraunces serif</span><span class="vibe">Chapter cards</span><span class="vibe">Editorial</span></div>
+          <ul>
+            <li><b>Collection cards</b> with a four-recipe mosaic, note and average time — like book covers on a shelf.</li>
+            <li><b>Capture:</b> a collection icon on every card, “Add to collection” on recipe pages, and a checklist sheet that can create a new collection with the recipe already inside.</li>
+            <li><b>Curate:</b> a recipe grid with drag-and-drop reordering; edit name &amp; note and delete sit beside the title they affect; add recipes sits with the grid.</li>
+            <li><b>Cook one at a time:</b> each card keeps its own Cook / Resume button. No collection-wide “cook it all” button — meal plans own that job.</li>
+          </ul>
+          <div class="concept-links">
+            <a class="primary" href="hearth.html#/groups" target="_blank" rel="noopener">Open collections ↗</a>
+            <a href="hearth.html#/groups/xmas-dinner" target="_blank" rel="noopener">Seeded collection ↗</a>
+            <a href="hearth.html#/recipe/brownies" target="_blank" rel="noopener">Recipe capture ↗</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="concept" data-theme="mise">
+        <div class="mini-shot">
+          <div class="mini-bar"><i></i><i></i><i></i><span>mise · playlists</span></div>
+          <div class="mini-cover">
+            <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=70" alt="">
+            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=300&q=70" alt="">
+            <img src="https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=300&q=70" alt="">
+            <img src="https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=300&q=70" alt="">
+          </div>
+          <div class="mini-title">Easy workweek dinners</div>
+          <div class="mini-meta"><span>7 tracks · 26 min avg</span><span class="mini-pill">▶ Play all</span></div>
+        </div>
+        <div class="concept-body">
+          <span class="num">02 · BOLD &amp; FAST</span>
+          <h3>Playlists</h3>
+          <div class="tagline">Spotify, but the tracks are dinner.</div>
+          <p>The metaphor is explicit. Recipe groups are playlists with tracklists, play buttons and a play-all queue. It’s the most literal reading of “Spotify playlists for recipes” and the fastest to understand.</p>
+          <div class="vibes"><span class="vibe">Charcoal + lime</span><span class="vibe">Space Grotesk</span><span class="vibe">Tracklist</span><span class="vibe">App-like</span></div>
+          <ul>
+            <li><b>Playlist cards</b> with a numbered recipe count and a Play button that jumps straight into the first recipe.</li>
+            <li><b>Tracklist page:</b> numbered rows, cook-state markers, “Play all” with a “starts with…” hint, reorder arrows and remove.</li>
+            <li><b>Queue that continues:</b> when you finish a recipe launched from a playlist, the finish screen shows “Up next in &lt;playlist&gt;: …” and a Cook next button.</li>
+            <li><b>Add to playlist sheet</b> from any recipe card, plus a searchable all-recipes picker inside each playlist.</li>
+          </ul>
+          <div class="concept-links">
+            <a class="primary" href="mise.html#/groups" target="_blank" rel="noopener">Open playlists ↗</a>
+            <a href="mise.html#/groups/easy-workweek-dinners" target="_blank" rel="noopener">Seeded playlist ↗</a>
+            <a href="mise.html#/recipe/brownies" target="_blank" rel="noopener">Recipe capture ↗</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="concept" data-theme="sage">
+        <div class="mini-shot">
+          <div class="mini-bar"><i></i><i></i><i></i><span>sage · shelves</span></div>
+          <div class="mini-cover">
+            <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=300&q=70" alt="">
+            <img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=300&q=70" alt="">
+            <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=300&q=70" alt="">
+            <img src="https://images.unsplash.com/photo-1486427944299-d1955d23e34d?auto=format&fit=crop&w=300&q=70" alt="">
+          </div>
+          <div class="mini-title">Challenging bakes</div>
+          <div class="mini-meta"><span>5 recipes · 55 min avg</span><span class="mini-pill">Cook from shelf</span></div>
+        </div>
+        <div class="concept-body">
+          <span class="num">03 · CALM COMPANION</span>
+          <h3>Shelves</h3>
+          <div class="tagline">A quiet workspace for sorting your kitchen.</div>
+          <p>Less performance, more utility. A shelf is a place you tidy. The group page is a split workspace: your shelf on the left, the entire recipe library on the right, always ready to add from.</p>
+          <div class="vibes"><span class="vibe">Sage + ivory</span><span class="vibe">Manrope + mono</span><span class="vibe">Split workspace</span><span class="vibe">Utility</span></div>
+          <ul>
+            <li><b>Inline library:</b> no modal needed on a shelf page — search all 36 recipes and tap Add/Added beside them while your shelf updates live.</li>
+            <li><b>Stat strip</b> shows recipe count, average time, total cooking time and cooked count for the shelf.</li>
+            <li><b>Comfortable rows</b> with thumbs, cook progress, reorder, remove and a per-recipe Cook button.</li>
+            <li><b>Still listens everywhere:</b> shelf icon on recipe cards and “Add to shelf” on recipe pages open the same quick-pick sheet.</li>
+          </ul>
+          <div class="concept-links">
+            <a class="primary" href="sage.html#/groups" target="_blank" rel="noopener">Open shelves ↗</a>
+            <a href="sage.html#/groups/challenging-bakes" target="_blank" rel="noopener">Seeded shelf ↗</a>
+            <a href="sage.html#/recipe/brownies" target="_blank" rel="noopener">Recipe capture ↗</a>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div></section>
+
+  <section class="band band-alt" id="journey"><div class="wrap">
+    <div class="band-head">
+      <span class="eyebrow">The user journey</span>
+      <h2>From “I love these three recipes” to “that was the last one on the playlist.”</h2>
+      <p>Six stages, each with a clear user goal, the surfaces that carry it, and the direct links to try it in any of the three prototypes. The journey deliberately loops: groups are most useful when recipes get added over time, not in one sitting.</p>
+    </div>
+
+    <div class="flow" aria-label="Journey at a glance">
+      <article class="flow-card"><div class="n">1</div><h3>Discover</h3><p>See that groups exist without leaving the recipes you’re browsing.</p><span class="where">Nav · home strip · cards</span></article>
+      <article class="flow-card"><div class="n">2</div><h3>Create</h3><p>Name a group for an occasion, mood or challenge; add an optional note.</p><span class="where">Groups page · add sheet</span></article>
+      <article class="flow-card"><div class="n">3</div><h3>Capture</h3><p>Add recipes while browsing cards, recipe pages or from inside the group.</p><span class="where">Card icon · detail · picker</span></article>
+      <article class="flow-card"><div class="n">4</div><h3>Curate</h3><p>Put the best ones first, remove the misfits, rename it as the plan changes.</p><span class="where">Group detail</span></article>
+      <article class="flow-card"><div class="n">5</div><h3>Cook</h3><p>Start with the first un-cooked recipe and move through the group in order.</p><span class="where">Group CTA · cook finish</span></article>
+      <article class="flow-card"><div class="n">6</div><h3>Return</h3><p>Find the group again from home or nav; see what’s cooked and add more.</p><span class="where">Home strip · nav</span></article>
+    </div>
+  </div></section>
+
+  <section class="band" id="map"><div class="wrap">
+    <div class="band-head">
+      <span class="eyebrow">Stage by stage</span>
+      <h2>What happens, what to notice, where to click.</h2>
+    </div>
+    <div class="jm">
+
+      <article class="jm-stage">
+        <div class="jm-no">01</div>
+        <div class="jm-main">
+          <h3>Discover — groups live where browsing already happens</h3>
+          <span class="jm-goal">User goal · “I can see where my own lists would go”</span>
+          <p>Groups get a primary nav entry (<b>Collections</b> / <b>Playlists</b> / <b>Shelves</b>), a home-page strip showing the three most recent groups, and a small group icon on every recipe card. Nobody has to visit a separate “organise” section to learn the feature exists.</p>
+          <p>The recipe card icon is intentionally quiet — it sits beside Cook and Details so the primary job (cooking) stays first, but the affordance is present on every card in every filter and category view.</p>
+        </div>
+        <div class="jm-side">
+          <h4>Try it</h4>
+          <div class="jm-links">
+            <a data-p="hearth" href="hearth.html#/" target="_blank" rel="noopener">Hearth home</a>
+            <a data-p="mise" href="mise.html#/" target="_blank" rel="noopener">Mise home</a>
+            <a data-p="sage" href="sage.html#/" target="_blank" rel="noopener">Sage home</a>
+          </div>
+          <p class="jm-note"><b>Look for:</b> the “Your collections / playlists / shelves” strip under the hero, and the group icon on recipe cards.</p>
+        </div>
+      </article>
+
+      <article class="jm-stage">
+        <div class="jm-no">02</div>
+        <div class="jm-main">
+          <h3>Create — low-friction naming, with a way out of the blank page</h3>
+          <span class="jm-goal">User goal · “Start a list called Xmas dinner ideas in a few seconds”</span>
+          <p>Creating asks for just a <b>name</b> and an optional <b>note</b>. Suggested name chips (Christmas dinner ideas, Challenging bakes, Easy workweek dinners…) fill the field in one tap. Duplicate names are blocked with a gentle inline toast. Submitting lands directly on the new group page, so the next action is obvious.</p>
+          <p>If someone arrives with zero groups, Hearth shows a plain empty state with a New collection action, while Mise and Sage offer starter templates that create a fully populated group in one click. Creating from a recipe’s add sheet pre-fills that recipe as the first item and returns “Create group &amp; add recipe”.</p>
+        </div>
+        <div class="jm-side">
+          <h4>Try it</h4>
+          <div class="jm-links">
+            <a data-p="hearth" href="hearth.html#/groups" target="_blank" rel="noopener">Hearth · New collection</a>
+            <a data-p="mise" href="mise.html#/groups" target="_blank" rel="noopener">Mise · New playlist</a>
+            <a data-p="sage" href="sage.html#/groups" target="_blank" rel="noopener">Sage · New shelf</a>
+          </div>
+          <p class="jm-note"><b>Test:</b> create a group, submit with a duplicate name to see the guard, then try the suggestion chips.</p>
+        </div>
+      </article>
+
+      <article class="jm-stage">
+        <div class="jm-no">03</div>
+        <div class="jm-main">
+          <h3>Capture — add from wherever the recipe is found</h3>
+          <span class="jm-goal">User goal · “Put this recipe in the right list without losing my place”</span>
+          <p><b>From a recipe:</b> the group icon on any card or the “Add to …” button on a recipe page opens a sheet listing all groups with tick boxes. Tapping a row toggles membership immediately, so a recipe can live in several groups. “New group with this recipe” is always at the bottom of the sheet.</p>
+          <p><b>From a group:</b> Hearth and Mise open a searchable picker of all 36 recipes with Add/Added buttons. Sage skips the modal entirely: its group page keeps an <b>inline library panel</b> beside the shelf list, so adding several recipes is one continuous session. Closing any sheet leaves the page behind it already updated.</p>
+        </div>
+        <div class="jm-side">
+          <h4>Try it</h4>
+          <div class="jm-links">
+            <a data-p="hearth" href="hearth.html#/recipe/brownies" target="_blank" rel="noopener">Hearth · recipe page</a>
+            <a data-p="mise" href="mise.html#/recipe/brownies" target="_blank" rel="noopener">Mise · recipe page</a>
+            <a data-p="sage" href="sage.html#/groups/challenging-bakes" target="_blank" rel="noopener">Sage · inline library</a>
+          </div>
+          <p class="jm-note"><b>Test:</b> add Brownies to two groups, then search “brown” inside a group picker and add from there.</p>
+        </div>
+      </article>
+
+      <article class="jm-stage">
+        <div class="jm-no">04</div>
+        <div class="jm-main">
+          <h3>Curate — the list is yours to shape</h3>
+          <span class="jm-goal">User goal · “Put the showstoppers first and drop the ones I won’t cook”</span>
+          <p>Every group page supports <b>rename + note editing</b>, <b>reordering</b>, and <b>removing</b> a recipe from the group (it stays in the library and in any other group). Hearth uses drag-and-drop on its recipe grid and places edit/delete directly beside the collection title and note; Mise and Sage use move controls and keep edit/delete in the group header. Delete always opens a confirm dialog that states the recipes themselves are safe.</p>
+          <p>Each card or row carries its cooking state — “Step 2/5” or “Cooked” — so the group doubles as a progress board without adding another concept. Hearth presents recipes as editorial cards in a grid, Mise as a numbered tracklist, Sage as compact shelf rows with a stat strip above.</p>
+        </div>
+        <div class="jm-side">
+          <h4>Try it</h4>
+          <div class="jm-links">
+            <a data-p="hearth" href="hearth.html#/groups/xmas-dinner" target="_blank" rel="noopener">Hearth · collection</a>
+            <a data-p="mise" href="mise.html#/groups/xmas-dinner" target="_blank" rel="noopener">Mise · playlist</a>
+            <a data-p="sage" href="sage.html#/groups/xmas-dinner" target="_blank" rel="noopener">Sage · shelf</a>
+          </div>
+          <p class="jm-note"><b>Test:</b> move a recipe up, remove one, edit the note, then delete a group and confirm the recipe still exists in the library.</p>
+        </div>
+      </article>
+
+      <article class="jm-stage">
+        <div class="jm-no">05</div>
+        <div class="jm-main">
+          <h3>Cook — a playlist you can actually play through</h3>
+          <span class="jm-goal">User goal · “Cook my way down this list without deciding again each time”</span>
+          <p>Mise and Sage start the <b>first recipe that isn’t finished</b> from the group page (Mise: “Play all”, Sage: “Cook from this shelf”) and set a lightweight <b>queue</b>. When the recipe’s last step is completed, the finish screen shows “Next in &lt;group&gt;: &lt;recipe&gt;” with a one-tap <b>Cook next</b> button; after the final recipe it offers “Back to group”. That is the moment that makes groups feel like playlists rather than folders.</p>
+          <p>Hearth intentionally leaves this out. Every recipe card has its own Cook/Resume button, but there is no “cook the whole collection” action: cooking a list of recipes start-to-finish is the job of meal plans, not collections.</p>
+        </div>
+        <div class="jm-side">
+          <h4>Try it</h4>
+          <div class="jm-links">
+            <a data-p="hearth" href="hearth.html#/groups/easy-workweek-dinners" target="_blank" rel="noopener">Hearth · cook per recipe</a>
+            <a data-p="mise" href="mise.html#/groups/easy-workweek-dinners" target="_blank" rel="noopener">Mise · play all</a>
+            <a data-p="sage" href="sage.html#/groups/easy-workweek-dinners" target="_blank" rel="noopener">Sage · cook from shelf</a>
+          </div>
+          <p class="jm-note"><b>Test:</b> hit the main CTA, step through to the finish screen (use the step dots to jump) and look for the next-in-group offer.</p>
+        </div>
+      </article>
+
+      <article class="jm-stage">
+        <div class="jm-no">06</div>
+        <div class="jm-main">
+          <h3>Return &amp; refine — groups stay visible and stateful</h3>
+          <span class="jm-goal">User goal · “Pick the list back up next week and keep adding to it”</span>
+          <p>Groups persist in <code>localStorage</code> per prototype, so reloads keep names, notes, membership and order. Cook progress from the existing prototypes flows into group rows and cards (“Cooked” / “Step x/y”). The home strip surfaces your groups whenever you open the app, and counts update immediately after adding or removing.</p>
+          <p>For the real product, this stage is where sign-in earns its keep: sync groups across devices and share a group with a link. In these prototypes groups work as a guest (matching favourites) with a clear note that account sync/share would be the next layer.</p>
+        </div>
+        <div class="jm-side">
+          <h4>Try it</h4>
+          <div class="jm-links">
+            <a data-p="hearth" href="hearth.html#/" target="_blank" rel="noopener">Hearth · home strip</a>
+            <a data-p="mise" href="mise.html#/" target="_blank" rel="noopener">Mise · home strip</a>
+            <a data-p="sage" href="sage.html#/" target="_blank" rel="noopener">Sage · home strip</a>
+          </div>
+          <p class="jm-note"><b>Test:</b> refresh after editing, check the home strip reflects your changes, and use the reset buttons below to start over.</p>
+        </div>
+      </article>
+
+    </div>
+  </div></section>
+
+  <section class="band band-alt" id="compare"><div class="wrap">
+    <div class="band-head">
+      <span class="eyebrow">Where the directions diverge</span>
+      <h2>The same six stages, three different flavours.</h2>
+      <p>Underneath, all three share the same data model and rules. The differences are mostly in how much ceremony surrounds capture and curation.</p>
+    </div>
+    <div class="compare"><table>
+      <thead><tr><th>Journey stage</th><th>Hearth · Collections</th><th>Mise · Playlists</th><th>Sage · Shelves</th></tr></thead>
+      <tbody>
+        <tr><th>Metaphor</th><td><b>Cookbook chapters</b><br><span>Personal, editorial, curated</span></td><td><b>Spotify playlists</b><br><span>Tracklists, Play all, queue</span></td><td><b>Kitchen shelves</b><br><span>Calm workspace, tidy and practical</span></td></tr>
+        <tr><th>Entry &amp; home</th><td><span>Warm editorial strip under the feature story</span></td><td><span>Dark playlist strip above the catalogue</span></td><td><span>Sidebar entry + strip above All recipes</span></td></tr>
+        <tr><th>Create a group</th><td><span>“New collection”, serif modal with name ideas</span></td><td><span>“New playlist”, bold sheet with name ideas</span></td><td><span>“New shelf”, compact form with name ideas</span></td></tr>
+        <tr><th>Capture from a recipe</th><td><span>Collection icon on cards + “Add to collection” button + checklist sheet</span></td><td><span>Playlist icon on cards + “Add to playlist” button + checklist sheet</span></td><td><span>Shelf icon on cards + “Add to shelf” button + checklist sheet</span></td></tr>
+        <tr><th>Add from inside a group</th><td><span>Searchable “Add recipes” modal</span></td><td><span>Searchable “Add recipes” modal styled like a track picker</span></td><td><b>Inline library panel</b><br><span>Search + Add/Added beside the shelf, no modal</span></td></tr>
+        <tr><th>Organise</th><td><span>Recipe card grid, drag-and-drop reorder; edit/delete beside title &amp; note; add recipes with the grid</span></td><td><span>Numbered tracklist rows, move arrows, cook-state marks</span></td><td><span>Compact rows + four-cell stat strip, edit/delete in header</span></td></tr>
+        <tr><th>Cook</th><td><b>Per recipe only</b><br><span>No group-wide start — meal plans own that</span></td><td><b>Play all</b><br><span>Finish → “Up next in playlist”</span></td><td><b>Cook from this shelf</b><br><span>Finish → next on shelf</span></td></tr>
+        <tr><th>Best if…</th><td><b>You want the feature to feel like part of the cookbook</b></td><td><b>You want the playlist metaphor to be unmistakable</b></td><td><b>You want organising to feel quick and utilitarian</b></td></tr>
+      </tbody>
+    </table></div>
+  </div></section>
+
+  <section class="band" id="decisions"><div class="wrap">
+    <div class="band-head">
+      <span class="eyebrow">Rules &amp; guardrails baked into the prototypes</span>
+      <h2>The small decisions that keep groups from becoming a mess.</h2>
+      <p>These behaviours are consistent across all three prototypes so you can compare directions rather than rules.</p>
+    </div>
+    <div class="decisions">
+      <article class="decision"><span class="tagline">Data model</span><h3>Many-to-many, personal, ordered</h3><p>A recipe can belong to <b>any number of groups</b>; a group stores an ordered array of recipe ids plus a name and note. Groups are user-owned, not global categories — the existing Categories page stays a curated guide layer.</p></article>
+      <article class="decision"><span class="tagline">Capture</span><h3>Adding is a toggle, not a one-way trip</h3><p>The add-to-group sheet lists every group with a tick. Tapping a ticked group removes the recipe from it; tapping an unticked one adds it. Changes save immediately and the page underneath updates on close.</p></article>
+      <article class="decision"><span class="tagline">Naming</span><h3>Names are required, notes are not</h3><p>Empty names are rejected; duplicate names (case-insensitive) are blocked with a toast. Names are capped at 60 characters and notes at 140, with ellipsis in cards so long lists don’t break layouts.</p></article>
+      <article class="decision"><span class="tagline">Safety</span><h3>Removing never deletes a recipe</h3><p>Removing a recipe from a group only edits the group’s id array. Deleting a group opens a confirm dialog that spells out “recipes stay in your library”, then returns to the group list.</p></article>
+      <article class="decision"><span class="tagline">Empty &amp; broken states</span><h3>Zero recipes is a starting point</h3><p>New groups land on an inviting empty state with an Add recipes action; the global empty state offers a clear create action (plus starter templates in Mise and Sage). Unknown recipe ids are filtered out on load, and an unknown group URL shows the existing not-found page.</p></article>
+      <article class="decision"><span class="tagline">Persistence</span><h3>Guest-first, stored per device</h3><p>Like favourites and cook progress, groups live in <code>localStorage</code> with per-prototype keys so the three demos don’t collide. If storage is unreadable, the prototype falls back to seeds instead of crashing.</p></article>
+      <article class="decision"><span class="tagline">Cook queue</span><h3>Only group-launched cooking continues automatically</h3><p>Starting a recipe from a group sets a queue pointing at that group. Finishing that recipe offers the next recipe after it in the list. Cooking a recipe normally never shows a group prompt.</p></article>
+      <article class="decision"><span class="tagline">Mobile</span><h3>Same journey under your thumb</h3><p>Bottom navigation includes the groups destination alongside Recipes / Browse / Cook. Group rows collapse their actions beneath the copy, modals become near-full-height sheets, and touch targets stay at least 34–44px.</p></article>
+      <article class="decision open"><span class="tagline">Open questions</span><h3>Decide before building for real</h3><p><b>Sharing:</b> public link, read-only, or collaborative? <b>Ordering:</b> keep arrows or add drag-and-drop? <b>Accounts:</b> sync groups only on sign-in, or migrate guest groups on first login? <b>Covers:</b> auto mosaic forever, or let users pick a cover photo? <b>Meal plans:</b> should a group be addable to a week in one action?</p></article>
+    </div>
+  </div></section>
+
+  <section class="band band-alt" id="walkthrough"><div class="wrap">
+    <div class="band-head">
+      <span class="eyebrow">How to click through</span>
+      <h2>A five-minute test script.</h2>
+      <p>Pick one direction first (Mise is the most literal playlist, Hearth the most editorial, Sage the fastest to curate), then repeat the same script in another to feel the difference.</p>
+    </div>
+    <div class="how">
+      <div class="how-card">
+        <h3>The script</h3>
+        <ol>
+          <li>Open a direction’s <b>groups page</b> from the nav. Three seeded groups are waiting.</li>
+          <li>Press <b>New …</b>, tap a suggested name chip, add a note, and create it.</li>
+          <li>On the empty group, add three recipes (in Sage use the inline library; in Hearth/Mise use Add recipes and search).</li>
+          <li>Go to the recipes list, open any recipe card’s <b>group icon</b>, and add that recipe to two groups. Notice the checkmarks toggle.</li>
+          <li>Open a seeded group. Reorder a recipe (drag its handle in Hearth; use the move controls in Mise/Sage), remove one, edit the note.</li>
+          <li>In Mise or Sage, press the main <b>Play all / Cook from this shelf</b> button, jump to the last step with the step dots and finish it — check the finish screen offers the next recipe in the group. In Hearth, cook any single recipe from its card; there is no group-wide start.</li>
+          <li>Return home and look for the group strip. Refresh the page: everything is still there.</li>
+          <li>Delete your test group and confirm the recipes still exist in the library.</li>
+        </ol>
+      </div>
+      <div class="how-card">
+        <h3>Prototype notes</h3>
+        <p>These are design prototypes, not wired into the React/FastAPI app. Groups, queue state and cook progress all use browser <code>localStorage</code>, so each direction is independent and nothing is sent to the backend.</p>
+        <div class="pill-row"><span>Plain HTML + CSS + JS</span><span>Shared data in data.js</span><span>Groups seed in groups-data.js</span><span>Live Unsplash photos</span><span>No build step</span><span>LocalStorage only</span></div>
+        <p style="margin-top:14px"><b>Reset a direction</b> to return it to the three seeded groups and clear its cook queue:</p>
+        <div class="reset-row">
+          <button onclick="resetProto('hearth')">Reset Hearth collections</button>
+          <button onclick="resetProto('mise')">Reset Mise playlists</button>
+          <button onclick="resetProto('sage')">Reset Sage shelves</button>
+        </div>
+        <div class="reset-msg" id="reset-msg" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="note">
+      <span>💡</span>
+      <div><b>What to look for when comparing:</b> how quickly you understood where groups live, whether capture from a recipe card felt discoverable without being noisy, how natural drag-and-drop feels in Hearth’s grid, how much Mise’s “Play all” continuation matters to the feeling of a playlist, and whether Sage’s inline library made curating noticeably faster than the modals.</div>
+    </div>
+  </div></section>
+</main>
+
+<footer><div class="wrap foot-in">
+  <span>Recipes app · Recipe groups journey prototypes · 36 demo recipes, 3 directions · December 2026</span>
+  <span><a href="index.html">All prototypes</a> · <a href="categories.html">Categories pack</a> · <a href="#top">Back to top ↑</a></span>
+</div></footer>
+
+<script>
+function resetProto(name) {
+  const keys = {
+    hearth: ['hearth-collections'],
+    mise: ['mise-playlists', 'mise-queue'],
+    sage: ['sage-shelves', 'sage-queue'],
+  }[name] || [];
+  keys.forEach((k) => localStorage.removeItem(k));
+  const labels = { hearth: 'Hearth collections', mise: 'Mise playlists', sage: 'Sage shelves' };
+  const msg = document.getElementById('reset-msg');
+  if (msg) msg.textContent = `${labels[name]} reset to the three seeded groups. Reload that prototype to see it.`;
+}
+</script>
+</body>
+</html>
