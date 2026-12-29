@@ -1972,10 +1972,16 @@
 .h-cat-assign-checkline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: rgb(var(--text)); cursor: pointer; min-height: 36px; }
 .h-cat-assign-checkline input { width: 17px; height: 17px; accent-color: var(--terra); cursor: pointer; }
 .h-cat-assign-count { font-size: 12px; color: var(--muted); }
-.h-cat-assign-list { display: grid; gap: 8px; margin-top: 8px; max-height: min(46vh, 430px); overflow-y: auto; padding-right: 3px; }
-.h-cat-assign-row { display: grid; grid-template-columns: auto 46px minmax(0, 1fr) minmax(150px, 190px); gap: 10px; align-items: center; padding: 9px 10px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255, 253, 248, 0.55); transition: opacity 0.15s, background 0.15s; }
-.h-cat-assign-row.is-skipped { opacity: 0.55; }
-.h-cat-assign-row > img { width: 46px; height: 46px; border-radius: 11px; object-fit: cover; }
+.h-cat-assign-list { display: grid; gap: 12px; margin-top: 12px; max-height: min(46vh, 430px); overflow-y: auto; padding-right: 3px; }
+.h-cat-assign-group { border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 253, 248, 0.55); overflow: hidden; }
+.h-cat-assign-grouphead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: var(--paper-2); border-bottom: 1px solid var(--line); }
+.h-cat-assign-grouphead h3 { font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.1; margin: 0; }
+.h-cat-assign-grouphead span { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.h-cat-assign-grouplist { display: grid; }
+.h-cat-assign-row { display: grid; grid-template-columns: auto 44px minmax(0, 1fr) minmax(140px, 176px); gap: 10px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--line); background: transparent; transition: opacity 0.15s, background 0.15s; }
+.h-cat-assign-row:first-child { border-top: 0; }
+.h-cat-assign-row.is-skipped { opacity: 0.5; }
+.h-cat-assign-row > img { width: 44px; height: 44px; border-radius: 11px; object-fit: cover; }
 .h-cat-assign-copy { min-width: 0; }
 .h-cat-assign-copy strong { display: block; font-size: 13.5px; font-weight: 700; line-height: 1.25; }
 .h-cat-assign-copy p { font-size: 12px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
@@ -2046,8 +2052,10 @@
   .h-cat-filters::-webkit-scrollbar { display: none; }
   .h-cat-filters .h-chip { flex: none; min-height: 42px; }
   .h-cat-more { padding-top: 28px; }
-  .h-cat-assign-row { grid-template-columns: auto 42px minmax(0, 1fr); gap: 8px 9px; }
-  .h-cat-assign-row > img { width: 42px; height: 42px; }
+  .h-cat-assign-grouphead { padding: 9px 12px; }
+  .h-cat-assign-grouphead h3 { font-size: 18px; }
+  .h-cat-assign-row { grid-template-columns: auto 40px minmax(0, 1fr); gap: 8px 9px; padding: 9px 10px; }
+  .h-cat-assign-row > img { width: 40px; height: 40px; }
   .h-cat-assign-select { grid-column: 2 / -1; height: 38px; }
   .h-cat-assign-foot { align-items: stretch; }
   .h-cat-assign-foot .h-btn { flex: 1; }

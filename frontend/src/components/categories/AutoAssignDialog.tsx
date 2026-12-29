@@ -77,6 +77,12 @@ export function AutoAssignDialog({ open, categories, onClose, onApplied }: AutoA
 
   const included = rows.filter((row) => row.include);
   const allIncluded = rows.length > 0 && included.length === rows.length;
+  const groupedRows = categories
+    .map((category) => ({
+      category,
+      rows: rows.filter((row) => row.chosenCategoryId === category.id),
+    }))
+    .filter((group) => group.rows.length > 0);
 
   const toggleAll = () => {
     const next = !allIncluded;
@@ -137,8 +143,9 @@ export function AutoAssignDialog({ open, categories, onClose, onApplied }: AutoA
           <span className="h-eyebrow">Admin · Auto-assign</span>
           <h2 id="cat-auto-title">Review category suggestions</h2>
           <p>
-            These recipes are not in a category yet. The model suggested a best fit for each one —
-            change any category, untick anything you don’t want, then apply.
+            These recipes are not in a category yet. They’re grouped by suggested category so you
+            can review one group at a time — change a category, untick anything you don’t want,
+            then apply.
           </p>
         </div>
 
@@ -184,59 +191,76 @@ export function AutoAssignDialog({ open, categories, onClose, onApplied }: AutoA
             </div>
 
             <div className="h-cat-assign-list">
-              {rows.map((row) => (
-                <div
-                  key={row.recipe_id}
-                  className={`h-cat-assign-row ${row.include ? '' : 'is-skipped'}`}
+              {groupedRows.map(({ category, rows: categoryRows }) => (
+                <section
+                  key={category.id}
+                  className="h-cat-assign-group"
+                  aria-label={`Suggested recipes for ${category.name}`}
                 >
-                  <label className="h-cat-assign-checkline h-cat-assign-rowcheck">
-                    <input
-                      type="checkbox"
-                      checked={row.include}
-                      onChange={(e) =>
-                        setRows((prev) =>
-                          prev.map((item) =>
-                            item.recipe_id === row.recipe_id
-                              ? { ...item, include: e.target.checked }
-                              : item
-                          )
-                        )
-                      }
-                      aria-label={`Include ${row.recipe_title}`}
-                    />
-                  </label>
-                  <img
-                    src={resolveImageUrl(row.recipe_image)}
-                    alt=""
-                    onError={handleImageError}
-                    loading="lazy"
-                  />
-                  <div className="h-cat-assign-copy">
-                    <strong>{row.recipe_title}</strong>
-                    {row.reason && <p>{row.reason}</p>}
+                  <div className="h-cat-assign-grouphead">
+                    <h3>{category.name}</h3>
+                    <span>
+                      {categoryRows.filter((row) => row.include).length} of {categoryRows.length}{' '}
+                      selected
+                    </span>
                   </div>
-                  <select
-                    className="h-select h-cat-assign-select"
-                    value={row.chosenCategoryId}
-                    onChange={(e) =>
-                      setRows((prev) =>
-                        prev.map((item) =>
-                          item.recipe_id === row.recipe_id
-                            ? { ...item, chosenCategoryId: Number(e.target.value) }
-                            : item
-                        )
-                      )
-                    }
-                    aria-label={`Category for ${row.recipe_title}`}
-                    disabled={!row.include || applying}
-                  >
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
+                  <div className="h-cat-assign-grouplist">
+                    {categoryRows.map((row) => (
+                      <div
+                        key={row.recipe_id}
+                        className={`h-cat-assign-row ${row.include ? '' : 'is-skipped'}`}
+                      >
+                        <label className="h-cat-assign-checkline h-cat-assign-rowcheck">
+                          <input
+                            type="checkbox"
+                            checked={row.include}
+                            onChange={(e) =>
+                              setRows((prev) =>
+                                prev.map((item) =>
+                                  item.recipe_id === row.recipe_id
+                                    ? { ...item, include: e.target.checked }
+                                    : item
+                                )
+                              )
+                            }
+                            aria-label={`Include ${row.recipe_title}`}
+                          />
+                        </label>
+                        <img
+                          src={resolveImageUrl(row.recipe_image)}
+                          alt=""
+                          onError={handleImageError}
+                          loading="lazy"
+                        />
+                        <div className="h-cat-assign-copy">
+                          <strong>{row.recipe_title}</strong>
+                          {row.reason && <p>{row.reason}</p>}
+                        </div>
+                        <select
+                          className="h-select h-cat-assign-select"
+                          value={row.chosenCategoryId}
+                          onChange={(e) =>
+                            setRows((prev) =>
+                              prev.map((item) =>
+                                item.recipe_id === row.recipe_id
+                                  ? { ...item, chosenCategoryId: Number(e.target.value) }
+                                  : item
+                              )
+                            )
+                          }
+                          aria-label={`Category for ${row.recipe_title}`}
+                          disabled={!row.include || applying}
+                        >
+                          {categories.map((option) => (
+                            <option key={option.id} value={option.id}>
+                              {option.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     ))}
-                  </select>
-                </div>
+                  </div>
+                </section>
               ))}
             </div>
 
