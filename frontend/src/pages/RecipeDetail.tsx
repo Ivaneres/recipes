@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useFavorites } from '../context/FavoritesContext';
+import { useCollections } from '../context/CollectionsContext';
 import AdminFeatures, { RecipeInteractions } from '../components/AdminFeatures';
 import { Icon } from '../components/hearth/Icon';
 import { SourceImageDialog } from '../components/hearth/SourceImageDialog';
@@ -66,6 +67,7 @@ export default function RecipeDetail() {
   const [tooltip, setTooltip] = useState<{ display: string; x: number; y: number } | null>(null);
   const { isAdmin, isGuest, user } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { openAddSheet } = useCollections();
   const { push } = useToast();
 
   useEffect(() => {
@@ -349,6 +351,14 @@ export default function RecipeDetail() {
             <button type="button" className="h-btn h-btn-primary h-btn-lg" onClick={goCook}>
               <Icon name="play" />
               {cookLabel}
+            </button>
+            <button
+              type="button"
+              className="h-btn h-btn-ghost h-btn-lg"
+              onClick={() => openAddSheet(recipe)}
+            >
+              <Icon name="layers" />
+              Add to collection
             </button>
             {progress && (
               <span className="h-tag">

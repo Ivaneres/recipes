@@ -9,6 +9,7 @@ const mockPost = vi.fn()
 const mockPut = vi.fn()
 const mockDelete = vi.fn()
 const mockPush = vi.fn()
+const mockOpenAddSheet = vi.fn()
 
 vi.mock('../services/api', () => ({
   default: {
@@ -31,6 +32,12 @@ vi.mock('../context/FavoritesContext', () => ({
   useFavorites: () => ({
     isFavorite: () => false,
     toggleFavorite: vi.fn(),
+  }),
+}))
+
+vi.mock('../context/CollectionsContext', () => ({
+  useCollections: () => ({
+    openAddSheet: mockOpenAddSheet,
   }),
 }))
 

@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.database import engine, Base
 from app.config import settings
-from app.api.routes import auth, recipes, comments, notes, ratings, meal_plans, favorites, categories
+from app.api.routes import auth, recipes, comments, notes, ratings, meal_plans, favorites, categories, collections
 import app.models  # noqa: F401  (register every model on Base.metadata before migrations)
 from app.migrations import initialize_database
 import os
@@ -38,6 +38,7 @@ app.include_router(ratings.router, prefix="/api")
 app.include_router(favorites.router, prefix="/api")
 app.include_router(meal_plans.router, prefix="/api")
 app.include_router(categories.router, prefix="/api")
+app.include_router(collections.router, prefix="/api")
 
 
 @app.get("/")

@@ -1,7 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { FavoritesProvider } from './context/FavoritesContext';
+import { CollectionsProvider } from './context/CollectionsContext';
 import { AuthSheetProvider } from './components/hearth/AuthSheet';
+import { AddToCollectionSheet } from './components/hearth/AddToCollectionSheet';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
 import Login from './pages/Login';
@@ -17,6 +19,8 @@ import AddRecipe from './pages/AddRecipe';
 import RecipeCook from './pages/RecipeCook';
 import Categories from './pages/Categories';
 import CategoryDetail from './pages/CategoryDetail';
+import Collections from './pages/Collections';
+import CollectionDetail from './pages/CollectionDetail';
 import './App.css';
 
 function App() {
@@ -24,9 +28,10 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <FavoritesProvider>
-          <AuthSheetProvider>
-            <AppLayout>
-              <Routes>
+          <CollectionsProvider>
+            <AuthSheetProvider>
+              <AppLayout>
+                <Routes>
             <Route path="/login" element={<Login />} />
 
             <Route
@@ -59,6 +64,22 @@ function App() {
               element={
                 <ProtectedRoute>
                   <CategoryDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/collections"
+              element={
+                <ProtectedRoute>
+                  <Collections />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/collections/:id"
+              element={
+                <ProtectedRoute>
+                  <CollectionDetail />
                 </ProtectedRoute>
               }
             />
@@ -174,9 +195,11 @@ function App() {
             />
 
             <Route path="*" element={<Navigate to="/recipes" replace />} />
-              </Routes>
-            </AppLayout>
-          </AuthSheetProvider>
+                </Routes>
+              </AppLayout>
+              <AddToCollectionSheet />
+            </AuthSheetProvider>
+          </CollectionsProvider>
         </FavoritesProvider>
       </BrowserRouter>
     </AuthProvider>

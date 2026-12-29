@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Recipe } from '../../types/recipe';
 import { useFavorites } from '../../context/FavoritesContext';
+import { useCollections } from '../../context/CollectionsContext';
 import {
   formatDuration,
   getCardProgress,
@@ -12,6 +13,7 @@ import { Icon } from './Icon';
 
 export function RecipeCard({ recipe }: { recipe: Recipe }) {
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { openAddSheet } = useCollections();
   const fav = isFavorite(recipe.id);
   const progress = getCardProgress(recipe);
   const time = formatDuration(totalTimeMinutes(recipe));
@@ -38,6 +40,15 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
         aria-pressed={fav}
       >
         <Icon name="heart" />
+      </button>
+      <button
+        type="button"
+        className="h-collect"
+        onClick={() => openAddSheet(recipe)}
+        aria-label={`Add ${recipe.title} to a collection`}
+        title="Add to collection"
+      >
+        <Icon name="layers" />
       </button>
 
       <div className="h-card-body">

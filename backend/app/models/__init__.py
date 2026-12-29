@@ -6,6 +6,7 @@ from app.models.note import Note
 from app.models.rating import Rating
 from app.models.favorite import Favorite
 from app.models.meal_plan import MealPlan, MealPlanRecipe
+from app.models.collection import Collection, CollectionRecipe
 
 __all__ = [
     "User",
@@ -19,4 +20,6 @@ __all__ = [
     "Favorite",
     "MealPlan",
     "MealPlanRecipe",
+    "Collection",
+    "CollectionRecipe",
 ]

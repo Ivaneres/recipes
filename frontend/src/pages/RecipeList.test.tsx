@@ -8,6 +8,7 @@ import type { Recipe } from '../types/recipe'
 const mockGet = vi.fn()
 const mockPost = vi.fn()
 const mockToggleFavorite = vi.fn()
+const mockOpenAddSheet = vi.fn()
 let authState: { user: { id: number; username: string; email: string; role: 'reader' | 'admin' } | null; isGuest: boolean } = {
   user: { id: 1, username: 'me', email: 'me@example.com', role: 'reader' },
   isGuest: false,
@@ -31,6 +32,12 @@ vi.mock('../context/FavoritesContext', () => ({
     isFavorite: (id: number) => favoritesState.some((recipe) => recipe.id === id),
     toggleFavorite: mockToggleFavorite,
     loading: false,
+  }),
+}))
+
+vi.mock('../context/CollectionsContext', () => ({
+  useCollections: () => ({
+    openAddSheet: mockOpenAddSheet,
   }),
 }))
 

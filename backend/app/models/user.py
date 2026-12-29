@@ -27,3 +27,4 @@ class User(Base):
     ratings = relationship("Rating", back_populates="user")
     favorites = relationship("Favorite", back_populates="user", cascade="all, delete-orphan")
     meal_plans = relationship("MealPlan", back_populates="user")
+    collections = relationship("Collection", back_populates="user", cascade="all, delete-orphan")
