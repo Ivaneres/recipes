@@ -26,6 +26,7 @@ from app.schemas.recipe import (
 )
 from app.services.image_service import save_uploaded_image, save_image_from_url
 from app.services.recipe_service import serialize_recipe, serialize_recipes, get_rating_stats, get_favorite_ids
+from app.services.category_service import detach_recipe_from_categories
 from app.services.recipe_extractor import (
     extract_recipe_from_url,
     extract_recipe_preview_from_url,
@@ -91,14 +92,16 @@ def get_recipes(
     """Get recipes with optional search and filters. Guests see public recipes only."""
     query = db.query(Recipe).options(joinedload(Recipe.creator))
 
-    # Private recipes are visible only to their creator.
+    # Admins manage the whole library. For everyone else, private recipes are
+    # visible only to their creator.
     if current_user:
-        query = query.filter(
-            or_(
-                Recipe.is_private == False,  # noqa: E712
-                Recipe.created_by == current_user.id
+        if current_user.role != UserRole.ADMIN:
+            query = query.filter(
+                or_(
+                    Recipe.is_private == False,  # noqa: E712
+                    Recipe.created_by == current_user.id
+                )
             )
-        )
     else:
         query = query.filter(Recipe.is_private == False)  # noqa: E712
 
@@ -158,7 +161,11 @@ def get_recipe(
         )
 
     if recipe.is_private:
-        if not current_user or recipe.created_by != current_user.id:
+        can_view_private = bool(
+            current_user
+            and (recipe.created_by == current_user.id or current_user.role == UserRole.ADMIN)
+        )
+        if not can_view_private:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Recipe not found"
@@ -397,6 +404,7 @@ def delete_recipe(
             detail="Not enough permissions"
         )
     
+    detach_recipe_from_categories(db, recipe)
     db.delete(recipe)
     db.commit()
     return None

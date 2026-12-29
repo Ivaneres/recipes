@@ -96,11 +96,29 @@ def run_startup_migrations(engine: Engine) -> None:
             _release_pg_lock(lock_connection)
 
 
+def _seed_categories_if_new(engine: Engine, had_categories_table: bool) -> None:
+    """Seed starter categories only on the migration that creates the table.
+
+    After that admins own the list, so deleting every category will not bring
+    the defaults back on the next restart.
+    """
+    if had_categories_table:
+        return
+    from app.services.category_service import seed_default_categories
+
+    with engine.begin() as connection:
+        count = seed_default_categories(connection)
+    if count:
+        logger.warning("Seeded %s starter recipe categories", count)
+
+
 def initialize_database(engine: Engine, metadata) -> None:
     """Serialize migrations + table creation across workers, then create tables."""
     if engine.dialect.name != "postgresql":
+        had_categories_table = inspect(engine).has_table("categories")
         _apply_additive_columns(engine)
         metadata.create_all(bind=engine)
+        _seed_categories_if_new(engine, had_categories_table)
         return
 
     # Locks held on a dedicated connection; ALTER/CREATE run on their own
@@ -108,7 +126,9 @@ def initialize_database(engine: Engine, metadata) -> None:
     with engine.connect() as lock_connection:
         _acquire_pg_lock(lock_connection)
         try:
+            had_categories_table = inspect(engine).has_table("categories")
             _apply_additive_columns(engine)
             metadata.create_all(bind=engine)
+            _seed_categories_if_new(engine, had_categories_table)
         finally:
             _release_pg_lock(lock_connection)

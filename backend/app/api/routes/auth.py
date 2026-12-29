@@ -33,13 +33,14 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
             detail="Email already registered"
         )
     
-    # Create user (default role is READER)
+    # Public registration always creates a reader. Admin is granted out-of-band
+    # (for example backend/scripts/make_admin.py), never by the signup payload.
     user = create_user(
         db,
         username=user_data.username,
         email=user_data.email,
         password=user_data.password,
-        role=user_data.role or UserRole.READER
+        role=UserRole.READER
     )
     
     return user

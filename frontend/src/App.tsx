@@ -15,6 +15,8 @@ import MealPlanDetail from './pages/MealPlanDetail';
 import Cook from './pages/Cook';
 import AddRecipe from './pages/AddRecipe';
 import RecipeCook from './pages/RecipeCook';
+import Categories from './pages/Categories';
+import CategoryDetail from './pages/CategoryDetail';
 import './App.css';
 
 function App() {
@@ -41,6 +43,22 @@ function App() {
               element={
                 <ProtectedRoute>
                   <RecipeList />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/categories"
+              element={
+                <ProtectedRoute>
+                  <Categories />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/categories/:slug"
+              element={
+                <ProtectedRoute>
+                  <CategoryDetail />
                 </ProtectedRoute>
               }
             />

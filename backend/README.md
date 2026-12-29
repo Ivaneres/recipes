@@ -56,7 +56,8 @@ pytest --cov=app --cov-report=term-missing
 ## Database migrations & test data
 
 - Additive schema changes (recipe `difficulty` / `calories`) are applied automatically at startup by `app/migrations.py`. Before altering an existing SQLite database, a timestamped snapshot is written next to it (`<name>.backup-<UTC>.db`). Existing rows are never dropped or rewritten.
-- New tables (`recipe_favorites`) are created with `Base.metadata.create_all`.
+- New tables (`recipe_favorites`, `categories`, `recipe_categories`) are created with `Base.metadata.create_all`.
+- The first time `categories` is created, the admin-managed category list is seeded with defaults for the current live library: Dinner, Breakfast & Brunch, Baking, Soups & Noodles, Salads & Sides, Snacks & Dips, Basics & Sauces. Seeding happens only on that first creation; after that admins own the list (deleting all categories will not bring the defaults back).
 - For a test/dev environment, seed the Hearth demo recipes with local cover images:
 
 ```bash
@@ -73,6 +74,19 @@ The seed script is idempotent: recipes are matched by title + owner and updated 
 - `GET /api/recipes` supports `search` (title, description, tags and ingredients), `tag`, `max_total_time`, and `favorites_only`.
 - Recipe responses include `difficulty`, `calories`, `rating_average`, `rating_count` and `is_favorited`.
 - `GET /api/favorites`, `POST /api/favorites/{recipe_id}`, `DELETE /api/favorites/{recipe_id}` manage the signed-in user's saved recipes.
+
+## Admin categories API
+
+- `GET /api/categories` — public overview (name, slug, cover, visible recipe count).
+- `GET /api/categories/{slug}` — category page with its visible recipes (admins see everything for management).
+- Admin only (JWT + `admin` role):
+  - `POST /api/categories` — create a category `{ "name": "..." }`; slug is generated once and stays stable on rename.
+  - `PUT /api/categories/{id}` — rename or set `cover_recipe_id` (must be one of the recipes inside the category).
+  - `DELETE /api/categories/{id}` — delete a category; recipes themselves are kept.
+  - `POST /api/categories/{id}/recipes` `{ "recipe_id": ... }` / `DELETE /api/categories/{id}/recipes/{recipe_id}` — assign or remove a recipe. The first recipe with a photo becomes the cover automatically if none is set; removing the cover recipe falls back to the next recipe with a photo.
+  - `POST /api/categories/auto-assign` — uses the OpenAI text model to suggest one best category for every recipe not yet in a category. Returns suggestions for review; it does not write assignments. Requires `OPENAI_API_KEY` (503 with a clear message when missing).
+  - `POST /api/categories/assignments` — apply reviewed proposals/manual bulk assignments `{ "assignments": [{ "recipe_id": ..., "category_id": ... }] }`.
+- Public registration always creates a `reader`; use `backend/scripts/make_admin.py <username>` to grant admin.
 
 ## Project Structure
 

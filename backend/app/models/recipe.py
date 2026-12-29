@@ -32,6 +32,11 @@ class Recipe(Base):
     ratings = relationship("Rating", back_populates="recipe", cascade="all, delete-orphan")
     favorites = relationship("Favorite", back_populates="recipe", cascade="all, delete-orphan")
     meal_plan_recipes = relationship("MealPlanRecipe", back_populates="recipe")
+    categories = relationship(
+        "Category",
+        secondary="recipe_categories",
+        back_populates="recipes",
+    )
 
 
 class RecipeTag(Base):
