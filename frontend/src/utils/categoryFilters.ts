@@ -78,16 +78,24 @@ export function getCategoryTileSpan(index: number, total: number): CategoryTileS
   if (total === 2) return { columns: 6 };
   if (total === 3) return index === 0 ? { columns: 12 } : { columns: 6 };
   if (total === 4) return index === 0 ? { columns: 12 } : { columns: 4 };
-  if (index === 0) return { columns: 7, rows: 2 };
-  if (index === 1 || index === 2) return { columns: 5 };
-  const remaining = total - 3;
-  if (remaining === 1) return { columns: 12 };
-  if (remaining === 2) return { columns: 6 };
-  if (remaining === 3) return { columns: 4 };
-  if (remaining === 4) return { columns: 3 };
-  if (remaining === 5) {
-    if (index === 3 || index === 4 || index === 5 || index === 6) return { columns: 3 };
-    return { columns: 12 };
+  if (total <= 7) {
+    // 5-7 categories: 7/5/5 + a final row of evenly sized tiles.
+    if (index === 0) return { columns: 7, rows: 2 };
+    if (index === 1 || index === 2) return { columns: 5 };
+    const remaining = total - 3;
+    if (remaining === 2) return { columns: 6 };
+    if (remaining === 3) return { columns: 4 };
+    return { columns: 3 };
   }
-  return { columns: 4 };
+
+  // 8+ categories: 6/6/6 anchor, then rows of 3 (4 cols), ending in pairs
+  // (6 cols) so a lone shrink-wrapped full-width tile never appears.
+  if (index === 0) return { columns: 6, rows: 2 };
+  if (index === 1 || index === 2) return { columns: 6 };
+  const remaining = total - 3;
+  let rowsOfThree = Math.floor(remaining / 3);
+  const leftover = remaining % 3;
+  if (leftover === 1 && rowsOfThree > 0) rowsOfThree -= 1;
+  const position = index - 3;
+  return { columns: position < rowsOfThree * 3 ? 4 : 6 };
 }

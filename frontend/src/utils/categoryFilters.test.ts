@@ -77,4 +77,27 @@ describe('category filters', () => {
     expect(getCategoryTileSpan(0, 1)).toEqual({ columns: 12 });
     expect(getCategoryTileSpan(1, 4)).toEqual({ columns: 4 });
   });
+
+  it('balances eight categories: 6/6 anchor, three across, then a pair', () => {
+    const eight = Array.from({ length: 8 }, (_, i) => getCategoryTileSpan(i, 8));
+    expect(eight).toEqual([
+      { columns: 6, rows: 2 },
+      { columns: 6 },
+      { columns: 6 },
+      { columns: 4 },
+      { columns: 4 },
+      { columns: 4 },
+      { columns: 6 },
+      { columns: 6 },
+    ]);
+    // Every row still adds up to 12 columns.
+    expect([eight[1].columns + eight[2].columns]).toEqual([12]);
+    expect(eight[3].columns + eight[4].columns + eight[5].columns).toBe(12);
+    expect(eight[6].columns + eight[7].columns).toBe(12);
+
+    const nine = Array.from({ length: 9 }, (_, i) => getCategoryTileSpan(i, 9));
+    expect(nine.slice(3).every((span) => span.columns === 4)).toBe(true);
+    const ten = Array.from({ length: 10 }, (_, i) => getCategoryTileSpan(i, 10));
+    expect(ten.slice(3).map((span) => span.columns)).toEqual([4, 4, 4, 6, 6, 6, 6]);
+  });
 });
