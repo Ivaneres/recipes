@@ -30,7 +30,7 @@ export function getImageUrl(
   return `${baseUrl}${path}`;
 }
 
-export const FALLBACK_COVER = '/images/fallback-cover.svg';
+export const FALLBACK_COVER = '/images/fallback-cover.svg?v=2';
 
 /** Always returns a usable image URL: uploaded path, remote URL, or local fallback artwork. */
 export function resolveImageUrl(imagePath: string | null | undefined): string {
